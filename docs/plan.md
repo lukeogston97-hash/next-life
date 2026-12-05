@@ -1,32 +1,41 @@
 # Next Life: the plan
 
+**The foundation is Luke's vision document, docs/vision.md (5 Dec 2026): read it before any significant decision.** This file keeps the decisions made since, and where a decision here differs from the vision document, this file wins.
+
 ## The idea
 A realistic online survival world that is also a social experiment. Everyone shares one world, and everything stays as players leave it. You live as one person, in real time. You'll probably die alone. Then you start a new person in the world the people before you left behind.
 
 ## Pillars
-Every decision gets checked against these.
-- Persistent: nothing resets. A cut tree is gone until someone plants a new one, and that takes real years.
-- Real time: one world clock. Day and night, seasons, growing, hunger, thirst, health, energy and ageing all run in real time.
-- Realistic: how it looks, and how crafting, building, farming and the body work.
+Every decision gets checked against these (more in docs/vision.md).
+- Persistent: what players do stays. A cut tree is gone until someone plants a new one, and that takes real years. (One exception: everything is reset once, at the 1.0 release.)
+- Real time: one world clock, 1:1. Day and night, seasons, growing, hunger, thirst, health, energy and ageing all run in real time.
+- Realistic but approachable: how it looks, and how crafting, building, farming and the body work.
 - A social experiment: what people do with one shared world is the game.
 - Anywhere: plays in a browser on phones and computers.
-- Built to last: years of updates, so everything is made to be easy to change.
+- Build for the future, develop for the present: strong foundations, no building for problems that don't exist yet.
 
 ## Decided
 - Name: Next Life (Luke, 5 Dec 2026, in the style of Second Life).
 - World: one made-up, realistic world. It starts about 100 m x 100 m and gets bigger later. New land opening as it grows also keeps wild land for newcomers.
-- One person per player. When your person dies you make a new one in the same world.
-- No hurting or stealing between players for now (Luke doesn't think players should be able to kill each other).
+- Climate: temperate, with four seasons (spring, summer, autumn, winter) (Luke, 5 Dec 2026).
+- Clock: Darwin time for now; probably UTC at the full release (Luke, 5 Dec 2026). Note: the sky also follows Darwin's latitude, which is tropical. Four seasons will need the sun's yearly path of a temperate place; decide how when seasons are built.
+- One person per player. Death is permanent: when your person dies you make a new one in the same world. No inheritance, family or succession without discussing it first.
+- While you're away (offline), your person keeps living and playing, and can die then: fully real, starving, getting sick or having accidents (Luke, 5 Dec 2026).
+- No stealing (Luke, 5 Dec 2026, after the vision document listed it) and no player-versus-player killing.
+- A full reset at the 1.0 release: all players and all world data (Luke, 5 Dec 2026). Before that, the world can be reset when needed.
+- Graphics: do the best we can, but it must load and run smoothly, always. Smooth beats pretty (Luke, 5 Dec 2026).
+- Camera: first person and third person, with switching (vision document). The exact controls on computer and phone are still to settle.
 - Real time for nature too: a planted tree takes years and crops take months (Luke: "that's the play of the game").
-- Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the test and release links. The server comes later on Cloudflare Workers and Durable Objects, with the world saved in map squares that only store what players changed.
-- Home screen (first build): docs/design/home-screen.md.
+- Monetisation: not decided. Build nothing for it until it's agreed, and never pay-to-win.
+- Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server comes later, with the world saved in map squares that only store what players changed.
+- Home screen (first build): docs/design/home-screen.md. Brand: docs/design/brand.md.
 
 ## Not decided yet
-- Controls. Luke is leaning towards WASD and mouse on a computer, a joystick on a phone, maybe first person, with tapping kept so almost anything can be looked at and used. Settle it by trying a test patch on a phone and a computer.
-- What kind of land (Top End bush, forest, grassland...).
+- Controls: Luke is leaning towards WASD and mouse on a computer and a joystick on a phone, with tapping kept so almost anything can be looked at and used. Settle it by trying a test patch on a phone and a computer.
+- Whether players can take apart or damage what other people built, and how property is protected while ownership is left to players (the vision: ownership comes from communities and agreements).
 - What a new person starts with, and where.
-- Death: what's left behind (the body, belongings).
-- Age rating (no fighting can keep it 13+).
+- What's left behind when someone dies (the body, belongings).
+- Age rating, chat, moderation and reporting (needed before it goes public).
 
 ## Learned from Pocket Life
 - Content lives in data files, so adding things stays cheap.
@@ -41,3 +50,5 @@ Every decision gets checked against these.
 3. Online: one shared world where people see each other (the server, saving in map squares)
 4. Your person: making one, needs in real time, dying and starting again
 5. Gathering, crafting and building, realistically
+
+Future tasks say what to build next. Nothing in docs/vision.md is a request to build it now.

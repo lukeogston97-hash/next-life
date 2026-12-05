@@ -2,21 +2,24 @@
 
 Luke's realistic online survival game, and a social experiment: one shared world where everything stays as players leave it. You live one person in real time, you'll probably die alone, then you start a new person in the world the people before you left behind. Built with Claude in small steps, over years.
 
-**The idea, the pillars and every decision so far: docs/plan.md. One file per area in docs/design/ (read only the one you're changing). How we work: docs/working.md.**
+**The foundation is Luke's vision document, docs/vision.md: read it before any significant decision. Decisions made since, which win where they differ: docs/plan.md. One file per area in docs/design/ (read only the one you're changing). How we work: docs/working.md.**
 
 ## Rules that always apply
 - Plays in a browser on phones and computers, from a link. Every change has to work on both.
 - Realistic, not low poly. Luke is very particular about the look: don't restyle without asking.
 - Identity: the NEXT LIFE wordmark is thin uppercase Jost, widely spaced, with a faint colour fringe; the interface is Inter (docs/design/brand.md).
-- Real time for everything: one world clock (Darwin time, the same for everyone), the sun, moon and stars where they really are, and later needs, growing and ageing.
-- Persistent: what players change stays changed. A cut tree is gone until someone plants one.
-- One person per player. No hurting or stealing between players (for now).
+- Real time for everything, 1:1: one world clock (Darwin time for now, probably UTC at the full release), the sun, moon and stars where they really are, and later needs, growing and ageing.
+- Persistent: what players change stays changed. A cut tree is gone until someone plants one. Everything is reset once, at 1.0.
+- One person per player. Death is permanent. Your person keeps living while you're away, and can die then.
+- No stealing and no killing between players.
+- Smooth beats pretty: the game must always load and run smoothly on phones and computers.
 - Words players see: only what Luke has asked for or approved. Ask before adding any. Never say the clock is Darwin's. Australian spelling, no em-dashes.
 - Writing for Luke: short, plain words, bullet lists with "- ", no em-dashes. Ask questions with tappable options.
 - Content goes in content/*.json (data), not code, wherever possible.
 - Never handle Luke's passwords or keys.
 
 ## How to work
+- Build for the future, develop for the present. Do only the task asked for. Nothing in docs/vision.md is a request to build it now. Suggest out-of-scope ideas separately instead of building them, and ask Luke before any decision that could change the game's direction.
 - Small steps, a couple of things at a time. Test first: push to `main` and Luke tries the test link, https://next-life.pages.dev/test/ (never give it to players). Release only when Luke says ("release", "publish"): `npm run release` (builds into release/), commit, push; the release link is https://next-life.pages.dev. Details: docs/working.md.
 - Versions are Major.Minor.Patch in content/version.json. A test build only bumps "build"; patch goes up once per release; minor only when Luke says; 1.0.0 is the full game.
 - What's new is content/whats-new.json: one entry per version, lines in "added" (+), "improved" (~) and "fixed" (−). The checks enforce the format.

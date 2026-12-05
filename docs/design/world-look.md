@@ -24,5 +24,6 @@ First built 5 Dec 2026 (v0.0.1). Luke asked for all of it in the first build, ex
 - Drawing is three.js's WebGPURenderer running on WebGL 2 for now, as that's the path checked in the screenshots (headless Chrome here can't show a WebGPU canvas). `?gl=webgpu` tries WebGPU. Once Luke has seen it work on his phone and computer, WebGPU can become the default where a browser has it.
 
 ## Still to look at
-- Real star positions, the Milky Way, weather (Darwin's wet season: storms and big clouds), the land type (Top End bush or not: not decided).
+- Real star positions, the Milky Way, weather and seasons. The world is temperate with four seasons (Luke, 5 Dec 2026), but the sky still uses Darwin's latitude, so the sun's yearly path will need a temperate one when seasons come.
+- The look should lean to the vision's palette: natural, muted greens and earthy browns (the preview's grass is greener than that). Smooth running comes first.
 - Lazy-loading the 3D code behind the loading screen (the page's code is about 300 KB zipped).
