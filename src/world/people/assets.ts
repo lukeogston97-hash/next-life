@@ -55,11 +55,12 @@ export function loadPeople(): Promise<PeopleData> {
       }),
       fetch(PEOPLE_ASSETS + 'textures.json').then((r) => r.json() as Promise<{ skinTones: Record<string, [number, number, number]> }>),
     ]);
-    return parse(bin, tex.skinTones);
+    return parsePeople(bin, tex.skinTones);
   })());
 }
 
-function parse(buf: ArrayBuffer, skinTones: PeopleData['skinTones']): PeopleData {
+/** Reads the people data file (unzipped). Exported for the checks in tests/. */
+export function parsePeople(buf: ArrayBuffer, skinTones: PeopleData['skinTones']): PeopleData {
   const view = new DataView(buf);
   const magic = String.fromCharCode(...new Uint8Array(buf, 0, 4));
   if (magic !== 'NLP1') throw new Error('people data: not a people file');

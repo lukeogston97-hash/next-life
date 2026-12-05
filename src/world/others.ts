@@ -2,6 +2,7 @@
 // People who are away stand where they were left. Bodies are made as people come near enough to see,
 // and names show over the heads of people near you.
 import * as THREE from 'three/webgpu';
+import { heightAt } from '../sim/land';
 import { NAME, ageNow } from '../sim/people';
 import type { Move, OtherPerson } from '../sim/protocol';
 import { feetHeight } from '../sim/walk';
@@ -160,7 +161,7 @@ export class Others {
       o.person.root.position.set(o.x, feetHeight(o.x, o.z), o.z);
       o.person.setFar(Math.hypot(o.x - viewer.x, o.z - viewer.z) > FAR);
       o.person.root.rotation.y = o.yaw;
-      o.person.update(dt, o.speed);
+      o.person.update(dt, o.speed, heightAt);
     }
   }
 

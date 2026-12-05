@@ -6,12 +6,12 @@ import { HAIR, HAIR_COLOURS, SKINS, type Look } from '../../sim/people';
 import { T } from '../tsl';
 import { loadPeople, peopleTexture, type PeopleData } from './assets';
 import { Motion, type MotionRig } from './motion';
-import { middle, shapeFor, type Shape } from './shape';
+import { fitBones, makeBones } from './rig';
+import { shapeFor, type Shape } from './shape';
 
 const { float, mx_noise_float, step, uv } = T;
 
 type PartKey = string;
-const v3 = { x: 0, y: 0, z: 0 };
 
 /** The parts a look wears, in drawing order. */
 function partsFor(look: Look): PartKey[] {
@@ -104,9 +104,18 @@ export class Person {
     await this.dress(look, old);
   }
 
-  /** Moves them on: speed in metres a second. */
-  update(dt: number, speed: number): void {
-    this.motion.update(dt, speed);
+  /**
+   * Moves them on: speed in metres a second. ground, if given, is the height of the ground at a point in
+   * the world, so each foot sits on it (on a slope one foot is higher than the other).
+   */
+  update(dt: number, speed: number, ground?: (x: number, z: number) => number): void {
+    if (!ground) return this.motion.update(dt, speed);
+    const at = this.root.position;
+    // The model is turned round inside the root.
+    const yaw = this.root.rotation.y + Math.PI;
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    this.motion.update(dt, speed, (x, z) => ground(at.x + c * x + s * z, at.z - s * x + c * z) - at.y);
   }
 
   /** Far away: a simpler body, without eyes, brows and lashes (about a tenth of the drawing). */
@@ -135,56 +144,17 @@ export class Person {
   // ---------- Building ----------
 
   private buildSkeleton(): void {
-    for (const def of this.data.bones) {
-      const bone = new THREE.Bone();
-      bone.name = def.name;
-      this.bones.set(def.name, bone);
-      this.boneList.push(bone);
-    }
-    this.data.bones.forEach((def, i) => {
-      const bone = this.boneList[i];
-      if (def.parent >= 0) this.boneList[def.parent].add(bone);
-      else this.model.add(bone);
-    });
+    const bones = makeBones(this.data);
+    this.boneList = bones.list;
+    this.bones = bones.byName;
+    for (const root of bones.roots) this.model.add(root);
     this.skeleton = new THREE.Skeleton(this.boneList);
   }
 
   /** Places every bone at its joint for this body, standing straight (all turns undone). */
   private fitSkeleton(): void {
-    const p = this.shape.points;
-    const heads = this.data.bones.map((b) => ({ ...middle(p, b.head, v3) }));
-    this.data.bones.forEach((def, i) => {
-      const bone = this.boneList[i];
-      const h = heads[i];
-      const parent = def.parent >= 0 ? heads[def.parent] : { x: 0, y: 0, z: 0 };
-      bone.position.set(h.x - parent.x, h.y - parent.y, h.z - parent.z);
-      bone.quaternion.identity();
-      bone.scale.set(1, 1, 1);
-    });
-    // How far each arm turns down from the model's arms-out pose to hang just clear of the body.
-    const lower = (side: 'l' | 'r') => {
-      const i = this.data.bones.findIndex((b) => b.name === `upperarm_${side}`);
-      const j = this.data.bones.findIndex((b) => b.name === `lowerarm_${side}`);
-      const dx = heads[j].x - heads[i].x;
-      const dy = heads[j].y - heads[i].y;
-      const out = Math.atan2(Math.abs(dx), -dy);
-      const clear = 0.1 + 0.12 * Math.max(0, this.look.weight / (this.look.height / 100) ** 2 - 24) / 14;
-      return (out - clear) * (side === 'l' ? -1 : 1);
-    };
-    // The model's forearms point well forward of the upper arms; how far, so the arms can hang straight.
-    const bend = (side: 'l' | 'r') => {
-      const at = (name: string) => heads[this.data.bones.findIndex((b) => b.name === name)];
-      const s0 = at(`upperarm_${side}`);
-      const e = at(`lowerarm_${side}`);
-      const w = at(`hand_${side}`);
-      const pitch = (a: typeof s0, b: typeof s0) => Math.atan2(b.z - a.z, Math.hypot(b.x - a.x, b.y - a.y));
-      return pitch(e, w) - pitch(s0, e);
-    };
-    const pelvis = this.bones.get('pelvis')!;
-    this.rig = {
-      bones: this.bones, lowerLeft: lower('l'), lowerRight: lower('r'), bendLeft: bend('l'), bendRight: bend('r'),
-      height: this.height, pelvisRest: pelvis.position.clone(),
-    };
+    const { heads, rig } = fitBones(this.data, this.shape, this.look, { list: this.boneList, byName: this.bones, roots: [] });
+    this.rig = rig;
     this.motion = new Motion(this.rig);
     // Bind in the model's own space: every bone starts unturned at its joint.
     heads.forEach((h, i) => this.skeleton.boneInverses[i].makeTranslation(-h.x, -h.y, -h.z));

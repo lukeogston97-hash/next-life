@@ -1,7 +1,7 @@
 // You, in the world: walking with the rules in src/sim/walk.ts, seen in first or third person.
 // Controls write into a PlayInput (src/ui/controls.ts); the world reads it each frame.
 import * as THREE from 'three/webgpu';
-import { pondBarrier } from '../sim/land';
+import { heightAt, pondBarrier } from '../sim/land';
 import { type Solid, type Walker, WALK, feetHeight, walkStep } from '../sim/walk';
 import type { Person } from './people/person';
 
@@ -111,8 +111,8 @@ export class Player {
       d = Math.atan2(Math.sin(d), Math.cos(d));
       this.facing += d * Math.min(1, dt * 10);
     }
-    this.person?.update(dt, speed);
     this.place();
+    this.person?.update(dt, speed, heightAt);
   }
 
   private place() {

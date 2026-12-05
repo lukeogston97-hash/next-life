@@ -34,7 +34,8 @@
 - `?time=12:00` (any 24-hour time): the world at that time today on the world clock. Players always see the real time.
 - `?quality=low|medium|high`: a graphics setting just for that visit.
 - `?gl=webgpu`: draw with WebGPU where the browser has it (the default is WebGL 2 for now, see docs/design/world-look.md).
-- `?lineup=1`: a row of different people in front of the camera on the home screen, for checking how people look. `?lineup=move` has two of them walking and running, `?lineup=far` shows the simpler far-away bodies, `?lineup=faces` is a close look at faces.
+- `?lineup=1`: a row of different people in front of the camera on the home screen, for checking how people look. `?lineup=move` has two of them walking and running on the spot, `?lineup=far` shows the simpler far-away bodies, `?lineup=faces` is a close look at faces.
+- `?lineup=walk`: one person walking and one running back and forth, side on. `&follow=walk` or `&follow=run` keeps the camera beside one (`&near=1` closer, `&front=1` from in front), `&nograss=1` hides the grass to see feet, and `&film=1` only moves people on when `window.__nlFilm(seconds)` is called, for frame-by-frame screenshots.
 - `?look=pond`: the home screen's camera stands at the pond's edge.
 - The lineup and pond views live in src/world/checks.ts, so they stay out of the game's own code.
 - `?server=<address>`: play against another server.

@@ -29,7 +29,10 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 - Hair, eyebrows, eyelashes and eyes are MakeHuman's, fitted to each body. Hair textures are grey so any colour works.
 - Coverings: a hide skirt for everyone, and a hide band round the chest for women and girls. They're cut from MakeHuman's own clothing helpers, so they fit every body shape, with a rough cut edge. The hide texture is made by the build script.
 - Skeleton: MakeHuman's game engine skeleton (53 bones).
-- Movement (src/world/people/motion.ts): standing (breathing, small shifts and glances), walking and running, made in code from a handful of angles rather than recorded, so it fits every body and costs almost nothing. Stride length follows height.
+- Movement (src/world/people/motion.ts): standing (breathing, small shifts and glances), walking and running, worked out in code each frame rather than recorded, so it fits every body and costs almost nothing. The numbers to change are WALK and RUN at the top of that file.
+- Feet (6 Dec 2026, Luke: the walk looked clunky): each foot is planted on the ground while it takes the weight and doesn't slide, rolls from heel to toe and pushes off over the toe tips, then lifts and swings through to land. The knees bend to reach the feet (two-bone IK) and the hips ride as high as the legs allow, so the body rises and falls about 5 cm a step, like a real walk. Feet sit on slopes. Steps get shorter and slower when going slowly. tests/motion.test.ts checks feet don't slide and legs never overstretch, for short and tall bodies.
+- Arms and hands (6 Dec 2026, Luke: "it's the hands and arms in the walking"): arms hang at the sides and swing against the legs a moment behind them, elbows bending more on the forward swing. Hands are relaxed: fingers gently curled (more towards the little finger), the thumb resting by the first finger, closing to a loose fist when running. The ways fingers bend are worked out from each hand's knuckles, as the model's hands hang forward with the palms in.
+- Checking movement: ?lineup=walk shows one walking and one running side on; add &follow=walk (or run), &near=1, &front=1, &nograss=1, and &film=1 to step frame by frame (docs/working.md).
 
 ## On screen
 - Creation screen: the person stands in the meadow south of the pond with the choices beside them (computer) or below them (phone). Drag to turn them. Back goes home, Begin makes the person.
@@ -39,5 +42,5 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 ## Still to look at
 - Faces are MakeHuman's average: fine from a little way off, plain up close.
 - More hair styles, beards, and coverings people make themselves come with crafting.
-- Recorded movement (CMU motion capture is free to use) could replace the code-made walk later.
+- Recorded movement (CMU motion capture is free to use) could still be blended in later for idle moments and gestures.
 - Swimming and sitting or lying down.
