@@ -218,8 +218,9 @@ def main():
     # Hide coverings, cut from MakeHuman's clothing helpers, which follow every body shape.
     def helper_part(key, group, y_top, y_bottom, thickness, hem, max_x=9.0):
         ids = groups[group]
+        # A little more than the band itself, so the game can cut both edges cleanly (src/world/people/person.ts).
         quads = [(vs, ts) for g, vs, ts in faces if g == group and all(
-            y_bottom - 0.6 <= V[v][1] <= y_top and abs(V[v][0]) <= max_x for v in vs)]
+            y_bottom - 0.6 <= V[v][1] <= y_top + 0.6 and abs(V[v][0]) <= max_x for v in vs)]
         # Outward normals on the base shape, to sit just off the skin.
         normal = np.zeros((n, 3))
         for vs, _ in quads:

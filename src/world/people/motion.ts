@@ -9,7 +9,7 @@ const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 
 /** How each gait looks: angles in radians, distances in metres. */
-const WALK = { stride: 0.83, hip: 0.4, kneeStance: 0.22, kneeSwing: 1.05, toeOff: 0.55, bob: 0.022, sway: 0.022, lean: 0.035, pelvisTurn: 0.08, arm: 0.3, elbow: 0.28, elbowSwing: 0.22 };
+const WALK = { stride: 0.83, hip: 0.4, kneeStance: 0.22, kneeSwing: 1.05, toeOff: 0.55, bob: 0.022, sway: 0.022, lean: 0.035, pelvisTurn: 0.08, arm: 0.3, elbow: 0.14, elbowSwing: 0.16 };
 const RUN = { stride: 1.3, hip: 0.72, kneeStance: 0.5, kneeSwing: 1.8, toeOff: 0.75, bob: 0.045, sway: 0.012, lean: 0.2, pelvisTurn: 0.12, arm: 0.5, elbow: 1.15, elbowSwing: 0.08 };
 
 /** A smooth bump at c of width w on a loop of length 1. */
@@ -29,6 +29,9 @@ export interface MotionRig {
   /** How far each upper arm turns down from the model's arms-out pose to hang at the sides (+ for the right). */
   lowerLeft: number;
   lowerRight: number;
+  /** How far the model's forearms bend forward at rest (radians), undone so arms can hang straight. */
+  bendLeft: number;
+  bendRight: number;
   height: number;
   /** The pelvis bone's rest position, which moves up and down as they walk. */
   pelvisRest: THREE.Vector3;
@@ -98,22 +101,24 @@ export class Motion {
     this.setWorld('neck_01', 'head', mul(this.worldOf('neck_01'), rot(Y, -counter * 0.5 + glance * 0.5, X, -lean * 0.3 + 0.02)));
 
     // Arms hang at the sides and swing against the legs; elbows bend more as they run.
-    for (const [side, q, lower, sgn] of [['l', p, r.lowerLeft, 1], ['r', (p + 0.5) % 1, r.lowerRight, -1]] as const) {
+    for (const [side, q, lower, sgn, rest] of [['l', p, r.lowerLeft, 1, r.bendLeft], ['r', (p + 0.5) % 1, r.lowerRight, -1, r.bendRight]] as const) {
       const swing = -mixp('arm') * Math.cos(TAU * q) * m + 0.02 * Math.sin((TAU * t) / 4.6 + sgn);
       const elbow = 0.18 + (mixp('elbow') - 0.18) * m + mixp('elbowSwing') * Math.max(0, swing) * m;
       this.setWorld(`spine_03`, `clavicle_${side}`, this.worldOf('spine_03'));
       const upper = mul(this.worldOf('spine_03'), mul(rot(X, -swing), rot(Z, lower)));
       this.setWorld(`clavicle_${side}`, `upperarm_${side}`, upper);
-      const fore = mul(this.worldOf('spine_03'), mul(rot(X, -swing - elbow), rot(Z, lower)));
+      const fore = mul(this.worldOf('spine_03'), mul(rot(X, -swing - elbow + rest), rot(Z, lower)));
       this.setWorld(`upperarm_${side}`, `lowerarm_${side}`, fore);
       this.setWorld(`lowerarm_${side}`, `hand_${side}`, mul(fore, rot(Z, -0.12 * sgn)));
-      // Fingers loosely curled, as a relaxed hand is.
-      const curl = (0.32 + 0.3 * g) * -sgn;
+      // Fingers loosely curled and drawn together, as a relaxed hand is. In the model's pose the palms
+      // face down, so fingers close round the palm about z and come together about y.
+      const curl = (0.3 + 0.3 * g) * -sgn;
+      const together: Record<string, number> = { index: 0.12, middle: 0, ring: -0.06, pinky: -0.14 };
       for (const f of ['index', 'middle', 'ring', 'pinky']) {
-        let w = this.worldOf(`hand_${side}`);
+        let w = mul(this.worldOf(`hand_${side}`), rot(Y, together[f] * sgn));
         let parent = `hand_${side}`;
         for (const j of ['01', '02', '03']) {
-          w = mul(w, rot(Z, curl * (j === '01' ? 0.7 : 1)));
+          w = mul(w, rot(Z, curl * (j === '01' ? 0.55 : 1)));
           this.setWorld(parent, `${f}_${j}_${side}`, w);
           parent = `${f}_${j}_${side}`;
         }

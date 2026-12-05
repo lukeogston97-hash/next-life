@@ -150,8 +150,20 @@ export class Person {
       const clear = 0.1 + 0.12 * Math.max(0, this.look.weight / (this.look.height / 100) ** 2 - 24) / 14;
       return (out - clear) * (side === 'l' ? -1 : 1);
     };
+    // The model's forearms point well forward of the upper arms; how far, so the arms can hang straight.
+    const bend = (side: 'l' | 'r') => {
+      const at = (name: string) => heads[this.data.bones.findIndex((b) => b.name === name)];
+      const s0 = at(`upperarm_${side}`);
+      const e = at(`lowerarm_${side}`);
+      const w = at(`hand_${side}`);
+      const pitch = (a: typeof s0, b: typeof s0) => Math.atan2(b.z - a.z, Math.hypot(b.x - a.x, b.y - a.y));
+      return pitch(e, w) - pitch(s0, e);
+    };
     const pelvis = this.bones.get('pelvis')!;
-    this.rig = { bones: this.bones, lowerLeft: lower('l'), lowerRight: lower('r'), height: this.height, pelvisRest: pelvis.position.clone() };
+    this.rig = {
+      bones: this.bones, lowerLeft: lower('l'), lowerRight: lower('r'), bendLeft: bend('l'), bendRight: bend('r'),
+      height: this.height, pelvisRest: pelvis.position.clone(),
+    };
     this.motion = new Motion(this.rig);
     // Bind in the model's own space: every bone starts unturned at its joint.
     heads.forEach((h, i) => this.skeleton.boneInverses[i].makeTranslation(-h.x, -h.y, -h.z));
@@ -345,14 +357,15 @@ export class Person {
           mat.normalMap = hideNormal;
           mat.roughness = 0.82;
           mat.side = THREE.DoubleSide;
-          // A rough, uneven cut edge.
+          // Cut along the body: a neat top edge, and a rough, uneven lower edge.
           const u = uv().x;
           const v = uv().y;
           const jag = mx_noise_float(u.mul(7.0)).mul(0.07).add(mx_noise_float(u.mul(23.0)).mul(0.025));
+          const fine = mx_noise_float(u.mul(31.0)).mul(0.012);
           mat.opacityNode =
             def.hem === 'band'
               ? step(float(0.035).add(jag), v).mul(step(v, float(0.965).sub(jag)))
-              : step(v, float(0.94).add(jag));
+              : step(fine, v).mul(step(v, float(0.94).add(jag)));
           mat.alphaTest = 0.5;
           break;
         }
