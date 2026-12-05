@@ -16,7 +16,7 @@ export interface BoneDef {
 }
 
 export interface PartDef {
-  material: 'hair' | 'brows' | 'lashes' | 'eyes' | 'hide';
+  material: 'hair' | 'brows' | 'lashes' | 'eyes' | 'hide' | 'skin';
   /** Per axis: two body points and the distance between them the part was made for (or none). */
   scale: [number, number, number][] | null;
   count: number;

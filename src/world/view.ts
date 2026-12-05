@@ -150,7 +150,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   scene.add(player.root);
   const shadows = quality.shadowSize > 0;
   const clockOffset = { ms: 0 };
-  const others = new Others(shadows, () => Date.now() + clockOffset.ms);
+  const others = new Others(shadows && quality.people.shadows, quality.people.bodies, () => Date.now() + clockOffset.ms);
   scene.add(others.group);
   let you: Person | null = null;
   let preview: Person | null = null;
@@ -179,6 +179,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       person.root.position.set(x, heightAt(x, z), z);
       person.root.rotation.y = Math.PI + (looks[i][1] > 0 ? -Math.PI / 2 : 0);
       scene.add(person.root);
+      if (lineupMode === 'far') person.setFar(true);
       lineup.push({ person, speed: looks[i][1] });
     });
   }

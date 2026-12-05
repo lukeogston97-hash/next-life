@@ -8,8 +8,8 @@ import { Person } from './people/person';
 
 /** Draw others this far behind the newest news, so there's always a next position to move towards. */
 const DELAY_MS = 220;
-/** At most this many bodies at once (the nearest). */
-const MAX_BODIES = 16;
+/** Past this distance people are drawn simpler. */
+const FAR = 22;
 
 interface Sample {
   t: number;
@@ -36,6 +36,7 @@ export class Others {
 
   constructor(
     private shadows: boolean,
+    private maxBodies: number,
     private now: () => number,
   ) {
     this.group.name = 'others';
@@ -113,6 +114,7 @@ export class Others {
     for (const o of this.people.values()) {
       if (!o.person) continue;
       o.person.root.position.set(o.x, feetHeight(o.x, o.z), o.z);
+      o.person.setFar(Math.hypot(o.x - viewer.x, o.z - viewer.z) > FAR);
       o.person.root.rotation.y = o.yaw;
       o.person.update(dt, o.speed);
     }
@@ -122,7 +124,7 @@ export class Others {
   private showNearest(viewer: { x: number; z: number }): void {
     const all = [...this.people.values()].sort((p, q) => dist(p, viewer) - dist(q, viewer));
     all.forEach((o, i) => {
-      const want = i < MAX_BODIES;
+      const want = i < this.maxBodies;
       if (want && !o.person && !o.making) {
         o.making = true;
         Person.create(o.info.look, { shadows: this.shadows }, ageNow(o.info.look, o.info.born, this.now()))

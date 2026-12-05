@@ -27,11 +27,10 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 ## On screen
 - Creation screen: the person stands in the meadow south of the pond with the choices beside them (computer) or below them (phone). Drag to turn them. Back goes home, Begin makes the person.
 - You start in third person (to see your person), V or the view button switches.
-- Other people are drawn the same way, the nearest 16 at once (src/world/others.ts).
+- Other people are drawn the same way: the nearest 8 (Low), 12 (Medium) or 24 (High) at once, casting shadows only on High (src/world/quality.ts, src/world/others.ts). Past 22 m they switch to MakeHuman's simpler 1,600-point body without eyes, brows and lashes, about a tenth of the drawing.
 
 ## Still to look at
 - Faces are MakeHuman's average: fine from a little way off, plain up close.
 - More hair styles, beards, and coverings people make themselves come with crafting.
-- A simpler body for people far away (MakeHuman has 1,600-point bodies), if many people gather.
 - Recorded movement (CMU motion capture is free to use) could replace the code-made walk later.
 - Swimming and sitting or lying down.

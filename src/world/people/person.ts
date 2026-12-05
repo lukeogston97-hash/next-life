@@ -16,10 +16,13 @@ const v3 = { x: 0, y: 0, z: 0 };
 /** The parts a look wears, in drawing order. */
 function partsFor(look: Look): PartKey[] {
   const hair = HAIR.find((h) => h.id === look.hair)?.model ?? HAIR[0].model;
-  const parts = ['eyes', `brows-${look.sex}`, `lashes-${look.sex}`, `hair-${hair}`, 'hide-skirt'];
+  const parts = ['eyes', `brows-${look.sex}`, `lashes-${look.sex}`, `hair-${hair}`, 'hide-skirt', `body-low-${look.sex}`];
   if (look.sex === 'female') parts.push('hide-chest');
   return parts;
 }
+
+/** Parts only drawn close up; the simpler body only far away. */
+const CLOSE_ONLY = new Set(['eyes', 'brows', 'lashes']);
 
 function srgbToLinear(c: number): number {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -59,6 +62,7 @@ export class Person {
   height = 1.7;
   eyeHeight = 1.6;
   private years = 0;
+  private far = false;
 
   private constructor(
     private data: PeopleData,
@@ -96,12 +100,29 @@ export class Person {
     }
     for (const key of wanted) this.fitPart(key);
     this.eyeHeight = this.measureEyes();
+    this.showDetail();
     await this.dress(look, old);
   }
 
   /** Moves them on: speed in metres a second. */
   update(dt: number, speed: number): void {
     this.motion.update(dt, speed);
+  }
+
+  /** Far away: a simpler body, without eyes, brows and lashes (about a tenth of the drawing). */
+  setFar(far: boolean): void {
+    if (far === this.far) return;
+    this.far = far;
+    this.showDetail();
+  }
+
+  private showDetail(): void {
+    this.body.visible = !this.far;
+    for (const [key, mesh] of this.parts) {
+      const kind = this.data.parts.get(key)?.material;
+      if (kind === 'skin') mesh.visible = this.far;
+      else if (kind && CLOSE_ONLY.has(kind)) mesh.visible = !this.far;
+    }
   }
 
   dispose(): void {
@@ -236,7 +257,9 @@ export class Person {
       geo.setIndex(new THREE.BufferAttribute(def.index, 1));
       mesh = this.skinned(geo, new THREE.MeshStandardNodeMaterial());
       mesh.name = key;
-      mesh.castShadow = this.opts.shadows && def.material !== 'lashes' && def.material !== 'brows' && def.material !== 'eyes';
+      mesh.castShadow = this.opts.shadows && (def.material === 'hair' || def.material === 'hide' || def.material === 'skin');
+      // The simpler body shares the body's skin.
+      if (def.material === 'skin') mesh.material = this.body.material;
       this.parts.set(key, mesh);
     }
     const sx = def.scale ? scaleOn(p, def.scale[0], 0) : 1;
@@ -326,6 +349,8 @@ export class Person {
       const def = this.data.parts.get(key)!;
       const mat = mesh.material as THREE.MeshStandardNodeMaterial;
       switch (def.material) {
+        case 'skin':
+          break;
         case 'hair':
           mat.map = hairTex;
           // The hair texture's strands average 0.5 grey, so twice the colour gives the colour.

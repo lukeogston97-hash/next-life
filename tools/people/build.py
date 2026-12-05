@@ -214,6 +214,9 @@ def main():
         proxy_part('brows-' + sex, 'eyebrows_' + BROWS[sex], 'brows')
         proxy_part('lashes-' + sex, 'eyelashes_' + LASHES[sex], 'lashes')
     proxy_part('eyes', 'eyes_high-poly', 'eyes')
+    # Simpler bodies (about 1,600 points) for people further away. Same skin textures.
+    proxy_part('body-low-male', 'body_male1591', 'skin')
+    proxy_part('body-low-female', 'body_female1605', 'skin')
 
     # Hide coverings, cut from MakeHuman's clothing helpers, which follow every body shape.
     def helper_part(key, group, y_top, y_bottom, thickness, hem, max_x=9.0):
