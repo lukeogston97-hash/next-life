@@ -24,14 +24,14 @@ Every decision gets checked against these (more in docs/vision.md).
 - No stealing (Luke, 5 Dec 2026, after the vision document listed it) and no player-versus-player killing.
 - A full reset at the 1.0 release: all players and all world data (Luke, 5 Dec 2026). Before that, the world can be reset when needed.
 - Graphics: do the best we can, but it must load and run smoothly, always. Smooth beats pretty (Luke, 5 Dec 2026).
-- Camera: first person and third person, with switching (vision document). The exact controls on computer and phone are still to settle.
+- Camera: first person and third person, with switching (vision document). The walking test has both, with a stand-in body: docs/design/playing.md.
 - Real time for nature too: a planted tree takes years and crops take months (Luke: "that's the play of the game").
 - Monetisation: not decided. Build nothing for it until it's agreed, and never pay-to-win.
 - Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server comes later, with the world saved in map squares that only store what players changed.
 - Home screen (first build): docs/design/home-screen.md. Brand: docs/design/brand.md.
 
 ## Not decided yet
-- Controls: Luke is leaning towards WASD and mouse on a computer and a joystick on a phone, with tapping kept so almost anything can be looked at and used. Settle it by trying a test patch on a phone and a computer.
+- Controls: the walking test uses W A S D and mouse on a computer, and a joystick with drag to look on a phone (docs/design/playing.md). Settle them once Luke has tried it on both. Tapping to look at and use almost anything comes later, with items.
 - Whether players can take apart or damage what other people built, and how property is protected while ownership is left to players (the vision: ownership comes from communities and agreements).
 - What a new person starts with, and where.
 - What's left behind when someone dies (the body, belongings).
@@ -46,7 +46,7 @@ Every decision gets checked against these (more in docs/vision.md).
 
 ## Rough order
 1. Home screen with the live world (v0.0.1)
-2. Walk around a 100 m test patch on a phone and a computer, and settle the controls
+2. Walk around a 100 m test patch on a phone and a computer, and settle the controls (test build up, Dec 2026)
 3. Online: one shared world where people see each other (the server, saving in map squares)
 4. Your person: making one, needs in real time, dying and starting again
 5. Gathering, crafting and building, realistically

@@ -15,7 +15,7 @@ const bar = document.getElementById('boot-bar')!;
 const problem = document.getElementById('boot-problem')!;
 
 // For the checks in tools/screens.mjs.
-const status = { ready: false, backend: '', errors: [] as string[] };
+const status = { ready: false, backend: '', errors: [] as string[], where: (): unknown => null };
 (window as unknown as { __nl: typeof status }).__nl = status;
 window.addEventListener('error', (e) => status.errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => status.errors.push(String(e.reason)));
@@ -37,6 +37,8 @@ async function start() {
   const quality = resolveQuality(choice);
   const host = document.getElementById('world')!;
   try {
+    let markReady: () => void = () => {};
+    const ready = new Promise<void>((r) => (markReady = r));
     const view = await startWorld(host, {
       quality,
       // WebGL 2 for now: it's the path that's been checked. ?gl=webgpu tries WebGPU (docs/design/world-look.md).
@@ -45,13 +47,14 @@ async function start() {
       onProgress: (share) => {
         bar.style.transform = `scaleX(${share})`;
       },
-      onReady: () => {
-        status.ready = true;
-        render(h(App, { versionLabel, quality: choice, onQuality: changeQuality }), document.getElementById('ui')!);
-        boot.classList.add('is-done');
-      },
+      onReady: () => markReady(),
     });
     status.backend = view.backend;
+    status.where = () => view.where();
+    await ready;
+    status.ready = true;
+    render(h(App, { versionLabel, quality: choice, onQuality: changeQuality, world: view }), document.getElementById('ui')!);
+    boot.classList.add('is-done');
   } catch (err) {
     status.errors.push(String(err));
     showProblem("The world couldn't start on this device. Updating your browser may help.");

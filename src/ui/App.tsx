@@ -1,21 +1,26 @@
 // The home screen: the name, four buttons and the version, straight over the live world.
+// Play goes into the world (src/ui/Play.tsx); Menu there comes back here.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import whatsNew from '../../content/whats-new.json';
 import type { QualityChoice } from '../world/quality';
+import type { WorldView } from '../world/view';
+import { Play } from './Play';
 
 type Panel = 'news' | 'settings' | null;
-type Note = 'play' | 'feedback' | null;
+type Note = 'feedback' | null;
 
 export interface AppProps {
   versionLabel: string;
   quality: QualityChoice;
   onQuality: (q: QualityChoice) => void;
+  world: WorldView;
 }
 
-export function App({ versionLabel, quality, onQuality }: AppProps) {
+export function App({ versionLabel, quality, onQuality, world }: AppProps) {
   const [panel, setPanel] = useState<Panel>(null);
   const [note, setNote] = useState<Note>(null);
+  const [playing, setPlaying] = useState(false);
   const noteTimer = useRef<number>();
 
   const showSoon = (which: Note) => {
@@ -24,12 +29,23 @@ export function App({ versionLabel, quality, onQuality }: AppProps) {
     noteTimer.current = window.setTimeout(() => setNote(null), 2600);
   };
 
+  const play = () => {
+    world.enterPlay();
+    setPlaying(true);
+  };
+  const leave = () => {
+    world.leavePlay();
+    setPlaying(false);
+  };
+
+  if (playing) return <Play world={world} onMenu={leave} />;
+
   return (
     <>
       <main class={`home${panel ? ' is-covered' : ''}`} aria-hidden={panel ? 'true' : undefined}>
         <h1 class="home-title">Next Life</h1>
         <nav class="home-menu" aria-label="Home">
-          <MenuButton primary onClick={() => showSoon('play')} note={note === 'play'}>
+          <MenuButton primary onClick={play}>
             Play
           </MenuButton>
           <MenuButton onClick={() => setPanel('news')}>What's new</MenuButton>

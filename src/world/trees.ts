@@ -96,7 +96,8 @@ function leafMaterial(tex: TreeTextures, kind: Kind, sky: SkyUniforms): THREE.Me
   return mat;
 }
 
-export function makeTrees(spots: TreeSpot[], farShare: number, tex: TreeTextures, sky: SkyUniforms): THREE.Group {
+/** The trees and bushes, and which of the spots are drawn on this quality setting. */
+export function makeTrees(spots: TreeSpot[], farShare: number, tex: TreeTextures, sky: SkyUniforms): { group: THREE.Group; shown: TreeSpot[] } {
   const group = new THREE.Group();
   group.name = 'trees';
   // Fewer far trees on lower settings: keep a steady share, picked the same way every time.
@@ -131,6 +132,6 @@ export function makeTrees(spots: TreeSpot[], farShare: number, tex: TreeTextures
       group.add(mesh);
     }
   }
-  return group;
+  return { group, shown };
 }
 

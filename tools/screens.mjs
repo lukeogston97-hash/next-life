@@ -1,5 +1,5 @@
 // Screenshots of the home screen in Chrome, at phone and computer sizes and at several times of day.
-// Usage: npm run screens [-- --only=desktop-1200] [-- --times=12:00,22:00] [-- --gl=webgpu] [-- --open=Settings]
+// Usage: npm run screens [-- --only=desktop-1200] [-- --times=12:00,22:00] [-- --gl=webgpu] [-- --open=Settings] [-- --play=1]
 // The game draws with WebGL 2 unless ?gl=webgpu. Headless Chrome here can't show a WebGPU canvas in screenshots.
 // Saves to tools/out/ and prints any page errors. Uses the Chrome on this computer (CHROME=path to change it).
 import { createServer } from 'vite';
@@ -51,6 +51,42 @@ for (const size of sizes) {
     await page.waitForTimeout(Number(args.wait || 2500));
     const status = await page.evaluate(() => window.__nl);
     await page.screenshot({ path: `tools/out/${name}.png` });
+    if (args.play) {
+      // Into the world: walk forward for a moment, then switch to third person.
+      const before = await page.evaluate(() => window.__nl.where());
+      await page.getByRole('button', { name: 'Play' }).click();
+      await page.waitForTimeout(800);
+      if (size.mobile) {
+        await page.evaluate(async () => {
+          const el = document.querySelector('.play-surface');
+          const fire = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true }));
+          fire('pointerdown', 90, 640);
+          fire('pointermove', 90, 590);
+          await new Promise((r) => setTimeout(r, 2500));
+          fire('pointerup', 90, 590);
+        });
+      } else {
+        await page.keyboard.down('KeyW');
+        await page.waitForTimeout(2500);
+        await page.keyboard.up('KeyW');
+      }
+      const after = await page.evaluate(() => window.__nl.where());
+      await page.screenshot({ path: `tools/out/${name}-first.png` });
+      await page.getByRole('button', { name: 'Switch view' }).click();
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: `tools/out/${name}-third.png` });
+      // Headless Chrome draws only a few frames a second here, so check the direction, not the distance.
+      const [fx, fz] = [-Math.sin(before.yaw), -Math.cos(before.yaw)];
+      const [dx, dz] = [after.x - before.x, after.z - before.z];
+      const ahead = dx * fx + dz * fz;
+      const aside = Math.abs(dx * fz - dz * fx);
+      console.log(`  play: from ${JSON.stringify(before)} to ${JSON.stringify(after)}, ${ahead.toFixed(2)} m forward`);
+      if (!(ahead > 0.05) || aside > ahead * 0.5) errors.push('pressing forward did not walk you forward');
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.waitForTimeout(500);
+      const home = await page.evaluate(() => window.__nl.where());
+      if (home.mode !== 'home') errors.push('Menu did not go back to the home screen');
+    }
     if (args.open) {
       await page.getByRole('button', { name: args.open }).click();
       await page.waitForTimeout(600);

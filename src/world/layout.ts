@@ -1,6 +1,7 @@
 // Where the trees, bushes and rocks are. Laid out from fixed seeds, so the same world comes out
 // every time and nothing ever moves. New kinds of thing get a seed of their own.
-import { LAND_HALF } from '../sim/land';
+import { LAND_HALF, WORLD_HALF } from '../sim/land';
+import type { Solid } from '../sim/walk';
 import { mulberry32, noise2 } from '../sim/noise';
 
 export type TreeKind = 'oakLarge' | 'oakMedium' | 'ashMedium' | 'ashLarge' | 'oakFar' | 'ashFar' | 'bushAsh' | 'bushAspen';
@@ -16,6 +17,12 @@ const SEED_ROCKS = 18_922_604;
 
 /** The clearing the camera drifts round: nothing tall goes in this ring. */
 export const CAMERA_RING = { inner: 17, outer: 29 };
+
+/** The big lone tree in the middle of the clearing. */
+export const BIG_TREE = { x: 0.6, z: -0.8 };
+
+/** Where you start in the playable test: out in the meadow, with a clear view of the big tree. */
+export const START = { x: -7, z: 17 };
 
 const edgeNoise = noise2(SEED_EDGE);
 /** How far out the forest starts, by direction: an uneven edge round the clearing. */
@@ -49,8 +56,8 @@ function scatter(
 export function treeSpots(): TreeSpot[] {
   const spots: TreeSpot[] = [];
   // The big lone tree in the middle of the clearing.
-  spots.push({ kind: 'oakLarge', x: 0.6, z: -0.8, turn: 1.1, height: 17, tint: 0.5, far: false });
-  const taken = [{ x: 0.6, z: -0.8 }];
+  spots.push({ kind: 'oakLarge', ...BIG_TREE, turn: 1.1, height: 17, tint: 0.5, far: false });
+  const taken = [{ ...BIG_TREE }];
   const forest = scatter(
     SEED_TREES,
     170,
@@ -122,4 +129,22 @@ export function rockSpots(): RockSpot[] {
     add(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 1.8);
   }
   return rocks;
+}
+
+/**
+ * What a person can't walk through: tree trunks and the bigger rocks (small stones and bushes
+ * are walked over or through). Only things inside the world, and only trees that are drawn.
+ */
+export function solidsFrom(trees: readonly TreeSpot[], rocks: readonly RockSpot[]): Solid[] {
+  const inWorld = (x: number, z: number) => Math.abs(x) < WORLD_HALF + 2 && Math.abs(z) < WORLD_HALF + 2;
+  const out: Solid[] = [];
+  for (const t of trees) {
+    if (t.kind === 'bushAsh' || t.kind === 'bushAspen' || !inWorld(t.x, t.z)) continue;
+    out.push({ x: t.x, z: t.z, r: t.height * 0.028 });
+  }
+  for (const r of rocks) {
+    if (r.size < 0.35 || !inWorld(r.x, r.z)) continue;
+    out.push({ x: r.x, z: r.z, r: r.size * 0.42 });
+  }
+  return out;
 }

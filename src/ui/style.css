@@ -235,6 +235,83 @@ button:focus-visible {
   }
 }
 
+/* ---------- Playing ---------- */
+
+.play {
+  position: fixed;
+  inset: 0;
+}
+
+.play-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.play-top {
+  position: absolute;
+  top: max(var(--pad), env(safe-area-inset-top));
+  right: max(var(--pad), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Both controls sit on a light shade so they read against a bright sky. */
+.play-menu,
+.play-view {
+  height: 2.6rem;
+  border: 1px solid var(--line);
+  border-radius: 1.3rem;
+  color: var(--ink);
+  background: rgb(var(--shade) / 0.32);
+}
+
+.play-menu {
+  padding: 0 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.play-view {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+}
+
+/* The joystick shows wherever the left thumb lands, only while it's held. */
+.joy-base,
+.joy-knob {
+  position: fixed;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.joy-base {
+  width: 112px;
+  height: 112px;
+  margin: -56px 0 0 -56px;
+  border: 1px solid rgb(241 241 236 / 0.45);
+  background: rgb(var(--shade) / 0.12);
+}
+
+.joy-knob {
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  background: rgb(241 241 236 / 0.42);
+}
+
+.joy-base.is-on,
+.joy-knob.is-on {
+  opacity: 1;
+}
+
 /* ---------- Sheets (What's new, Settings) ---------- */
 
 .sheet-shade {

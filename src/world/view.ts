@@ -1,5 +1,6 @@
-// The live world behind the home screen: sets up three.js, loads what the world needs,
-// and draws it every frame with the sky following the world clock.
+// The world: sets up three.js, loads what the world needs, and draws it every frame with the sky
+// following the world clock. On the home screen the camera drifts round the clearing; in the
+// playable test it follows your person (src/world/player.ts).
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
@@ -7,7 +8,8 @@ const {densityFogFactor, fog } = T;
 import { skyAt } from '../sim/sky';
 import { driftCamera, makeHomeCamera } from './camera';
 import { makeGrass } from './grass';
-import { rockSpots, treeSpots } from './layout';
+import { BIG_TREE, START, rockSpots, solidsFrom, treeSpots } from './layout';
+import { Player, makePlayInput, type PlayInput, type View } from './player';
 import type { Quality } from './quality';
 import { loadRockShapes, makeRocks } from './rocks';
 import { SkyLighting, makeSkyDome, makeSkyUniforms } from './sky';
@@ -20,6 +22,16 @@ export interface WorldView {
   canvas: HTMLCanvasElement;
   /** WebGPU or WebGL 2, for the checks. */
   backend: string;
+  /** The controls write into this while playing. */
+  input: PlayInput;
+  /** From the home screen into the world, and back. */
+  enterPlay(): void;
+  leavePlay(): void;
+  /** Switches first and third person, and says which it is now. */
+  toggleView(): View;
+  view(): View;
+  /** Where you are, for the checks. */
+  where(): { mode: 'home' | 'play'; view: View; x: number; z: number; yaw: number };
   dispose(): void;
 }
 
@@ -93,8 +105,17 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   scene.add(makeGround(quality.terrainStep, land, { grass, dirt, dirtNormal }));
   const grassField = makeGrass(quality.grassSide, quality.grassSize, land, sky);
   scene.add(grassField.mesh);
-  scene.add(makeTrees(treeSpots(), quality.farTrees, { barkColor, barkNormal, barkOrm, leaves: { oak, ash, aspen } }, sky));
-  scene.add(makeRocks(rockSpots(), rockShapes));
+  const trees = makeTrees(treeSpots(), quality.farTrees, { barkColor, barkNormal, barkOrm, leaves: { oak, ash, aspen } }, sky);
+  scene.add(trees.group);
+  const rocks = rockSpots();
+  scene.add(makeRocks(rocks, rockShapes));
+  const solids = solidsFrom(trees.shown, rocks);
+
+  // You, for the playable test: starting in the meadow, facing the big tree.
+  const input = makePlayInput();
+  const player = new Player(START.x, START.z, Math.atan2(START.x - BIG_TREE.x, START.z - BIG_TREE.z));
+  scene.add(player.root);
+  let mode: 'home' | 'play' = 'home';
 
   const camera = makeHomeCamera();
   const startMs = performance.now();
@@ -102,7 +123,8 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     const seconds = (performance.now() - startMs) / 1000 + 37;
     const w = host.clientWidth || window.innerWidth;
     const h = host.clientHeight || window.innerHeight;
-    driftCamera(camera, seconds, w / h);
+    if (mode === 'play') player.placeCamera(camera, w / h);
+    else driftCamera(camera, seconds, w / h);
     grassField.follow(camera.position.x, camera.position.z);
     sky.pixelAngle.value = (camera.fov * Math.PI) / 180 / Math.max(1, h * pixelRatio);
   };
@@ -116,8 +138,10 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   place();
   progress.step(0.9);
 
-  // Build every shader before the first frame, so it doesn't stutter as it starts.
+  // Build every shader before the first frame, so it doesn't stutter as it starts (the body too).
+  player.root.visible = true;
   await renderer.compileAsync(scene, camera);
+  player.root.visible = false;
   progress.step(1);
 
   const onResize = () => {
@@ -158,8 +182,12 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   };
 
   let drawn = 0;
+  let last = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (mode === 'play') player.update(input, dt, solids);
     if (now - skyTimer > 1000) {
       skyTimer = now;
       updateSky();
@@ -174,6 +202,25 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   return {
     canvas,
     backend,
+    input,
+    enterPlay() {
+      mode = 'play';
+      Object.assign(input, makePlayInput());
+      player.setView(player.view);
+      player.update(input, 0, solids);
+    },
+    leavePlay() {
+      mode = 'home';
+      Object.assign(input, makePlayInput());
+      player.root.visible = false;
+    },
+    toggleView() {
+      player.setView(player.view === 'first' ? 'third' : 'first');
+      player.update(input, 0, solids);
+      return player.view;
+    },
+    view: () => player.view,
+    where: () => ({ mode, view: player.view, ...player.position, yaw: player.yaw }),
     dispose() {
       renderer.setAnimationLoop(null);
       window.removeEventListener('resize', onResize);
