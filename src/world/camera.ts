@@ -1,4 +1,5 @@
-// The home screen's camera: a slow walk round the clearing, looking in at the big tree.
+// The home screen's camera: a slow walk round the clearing, looking in at the pond and the big tree.
+// And the creation screen's camera, on the person being made.
 import * as THREE from 'three/webgpu';
 import { heightAt } from '../sim/land';
 import { CAMERA_RING } from '../sim/layout';
@@ -30,4 +31,26 @@ export function driftCamera(cam: THREE.PerspectiveCamera, seconds: number, aspec
   const tx = Math.cos(ahead) * 4;
   const tz = Math.sin(ahead) * 4;
   cam.lookAt(tx, heightAt(tx, tz) + (tall ? 4.2 : 3.4), tz);
+}
+
+/** The camera on the creation screen: in front of the person, the pond and the big tree behind.
+ *  Wide screens: the person stands left of the choices. Tall screens: in the top half, above them. */
+export function stageCamera(cam: THREE.PerspectiveCamera, aspect: number, stage: { x: number; z: number }, height: number): void {
+  const tall = aspect < 1;
+  const ground = heightAt(stage.x, stage.z);
+  const middle = ground + height * 0.5;
+  if (tall) {
+    cam.fov = 40;
+    const away = 5.8;
+    // Aim below the person so they sit in the top half of the screen.
+    const below = Math.tan(THREE.MathUtils.degToRad(0.24 * cam.fov)) * away;
+    cam.position.set(stage.x, ground + height * 0.56, stage.z + away);
+    cam.lookAt(stage.x, middle - below, stage.z);
+  } else {
+    cam.fov = 32;
+    cam.position.set(stage.x - 0.85, ground + height * 0.62, stage.z + 4.2);
+    cam.lookAt(stage.x + 0.42, ground + height * 0.52, stage.z);
+  }
+  cam.aspect = aspect;
+  cam.updateProjectionMatrix();
 }

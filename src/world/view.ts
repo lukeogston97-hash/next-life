@@ -1,12 +1,13 @@
 // The world: sets up three.js, loads what the world needs, and draws it every frame with the sky
-// following the world clock. On the home screen the camera drifts round the clearing; in the
-// playable test it follows your person (src/world/player.ts).
+// following the world clock. On the home screen the camera drifts round the clearing; on the creation
+// screen it looks at the person being made; while playing it follows your person (src/world/player.ts).
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
 const {densityFogFactor, fog } = T;
 import { skyAt } from '../sim/sky';
-import { driftCamera, makeHomeCamera } from './camera';
+import { driftCamera, makeHomeCamera, stageCamera } from './camera';
+import { makeCheckViews } from './checks';
 import { makeGrass } from './grass';
 import { rockSpots, solidsFrom, treeSpots } from '../sim/layout';
 import { Player, makePlayInput, type PlayInput, type View } from './player';
@@ -19,8 +20,8 @@ import { makeWater } from './water';
 import { Person } from './people/person';
 import { loadPeople } from './people/assets';
 import { Others } from './others';
-import { ageNow, defaultLook, type Look } from '../sim/people';
-import { WATER_LEVEL, heightAt } from '../sim/land';
+import { ageNow, type Look } from '../sim/people';
+import { heightAt } from '../sim/land';
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
 
@@ -163,29 +164,8 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   // Where people are shown while being made: the meadow south of the pond, the big tree behind.
   const STAGE = { x: -2.5, z: 15.5 };
 
-  // For checking people: ?lineup=1 stands a row of different people in front of the camera (move: two walk).
-  const lineup: { person: Person; speed: number }[] = [];
-  const lineupMode = new URLSearchParams(location.search).get('lineup');
-  const lookAtPond = new URLSearchParams(location.search).get('look') === 'pond';
-  if (lineupMode) {
-    const looks: [Look, number][] = [
-      [{ ...defaultLook('female'), age: 24, hair: 'long', hairColour: 'brown', skin: 'skin-2' }, 0],
-      [{ ...defaultLook('male'), age: 30, hair: 'short', hairColour: 'black', skin: 'skin-6' }, 0],
-      [{ ...defaultLook('female'), age: 15, height: 158, weight: 46, hair: 'ponytail', hairColour: 'blonde', skin: 'skin-4' }, lineupMode === 'move' ? 1.4 : 0],
-      [{ ...defaultLook('male'), age: 70, height: 172, weight: 85, hair: 'short', hairColour: 'grey', skin: 'skin-1' }, lineupMode === 'move' ? 3.6 : 0],
-      [{ ...defaultLook('female'), age: 45, height: 170, weight: 88, hair: 'ponytail', hairColour: 'black', skin: 'skin-8' }, 0],
-    ];
-    const made = await Promise.all(looks.map(([look]) => Person.create(look, { shadows })));
-    made.forEach((person, i) => {
-      const x = -7 + i * 1.1 - 2.2;
-      const z = 17 - 3.5;
-      person.root.position.set(x, heightAt(x, z), z);
-      person.root.rotation.y = Math.PI + (looks[i][1] > 0 ? -Math.PI / 2 : 0);
-      scene.add(person.root);
-      if (lineupMode === 'far') person.setFar(true);
-      lineup.push({ person, speed: looks[i][1] });
-    });
-  }
+  // Views for checking the look (?lineup=, ?look=pond): src/world/checks.ts.
+  const checks = await makeCheckViews(scene, shadows);
   // Load the people data with the world, so the first person appears without a wait.
   void loadPeople();
 
@@ -196,29 +176,8 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     const w = host.clientWidth || window.innerWidth;
     const h = host.clientHeight || window.innerHeight;
     if (mode === 'play') player.placeCamera(camera, w / h);
-    else if (mode === 'create') stageCamera(camera, w / h, preview?.height ?? 1.7);
-    else if (lookAtPond) {
-      // ?look=pond: standing at the water's edge, for checking the pond.
-      camera.fov = 55;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      camera.position.set(-3.5, heightAt(-3.5, 9.8) + 1.65, 9.8);
-      camera.lookAt(1.5, WATER_LEVEL + 0.4, -2);
-    }
-    else if (lineup.length && lineupMode === 'faces') {
-      // ?lineup=faces: close to the first three faces.
-      camera.fov = 30;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      camera.position.set(-8.1, heightAt(-8.1, 13.5) + 1.62, 15.4);
-      camera.lookAt(-8.1, heightAt(-8.1, 13.5) + 1.5, 13.5);
-    } else if (lineup.length) {
-      camera.fov = 40;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      camera.position.set(-7.2, heightAt(-7, 17) + 1.25, 17 + 1.2);
-      camera.lookAt(-7.2, heightAt(-7, 13.5) + 0.95, 13.5);
-    } else driftCamera(camera, seconds, w / h);
+    else if (mode === 'create') stageCamera(camera, w / h, STAGE, preview?.height ?? 1.7);
+    else if (!checks.placeCamera(camera, w / h)) driftCamera(camera, seconds, w / h);
     grassField.follow(camera.position.x, camera.position.z);
     sky.pixelAngle.value = (camera.fov * Math.PI) / 180 / Math.max(1, h * pixelRatio);
   };
@@ -287,7 +246,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       preview.root.rotation.y = Math.PI * 0.82 + previewTurn;
       preview.update(dt, 0);
     }
-    for (const l of lineup) l.person.update(dt, l.speed);
+    checks.update(dt);
     if (now - skyTimer > 1000) {
       skyTimer = now;
       updateSky();
@@ -298,28 +257,6 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     drawn++;
     if (drawn === 3) opts.onReady?.();
   });
-
-  /** The camera on the creation screen: in front of the person, the pond and the big tree behind.
-   *  Wide screens: the person stands left of the choices. Tall screens: in the top half, above them. */
-  function stageCamera(cam: THREE.PerspectiveCamera, aspect: number, height: number) {
-    const tall = aspect < 1;
-    const ground = heightAt(STAGE.x, STAGE.z);
-    const middle = ground + height * 0.5;
-    if (tall) {
-      cam.fov = 40;
-      const away = 5.8;
-      // Aim below the person so they sit in the top half of the screen.
-      const below = Math.tan(THREE.MathUtils.degToRad(0.24 * cam.fov)) * away;
-      cam.position.set(STAGE.x, ground + height * 0.56, STAGE.z + away);
-      cam.lookAt(STAGE.x, middle - below, STAGE.z);
-    } else {
-      cam.fov = 32;
-      cam.position.set(STAGE.x - 0.85, ground + height * 0.62, STAGE.z + 4.2);
-      cam.lookAt(STAGE.x + 0.42, ground + height * 0.52, STAGE.z);
-    }
-    cam.aspect = aspect;
-    cam.updateProjectionMatrix();
-  }
 
   const reshapePreview = async () => {
     if (previewBusy || !preview || !previewLook) return;
