@@ -158,6 +158,8 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   let previewLook: Look | null = null;
   let previewBusy = false;
   let mode: Mode = 'home';
+  // Bumped whenever the screen changes, so slow loads don't switch back to a screen already left.
+  let generation = 0;
   // Where people are shown while being made: the meadow south of the pond, the big tree behind.
   const STAGE = { x: -2.5, z: 15.5 };
 
@@ -324,12 +326,19 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     input,
     others,
     async showCreate(look) {
+      const mine = ++generation;
       previewLook = look;
       if (!preview) {
-        preview = await Person.create(look, { shadows });
-        preview.root.position.set(STAGE.x, heightAt(STAGE.x, STAGE.z), STAGE.z);
-        scene.add(preview.root);
+        const made = await Person.create(look, { shadows });
+        if (preview) made.dispose();
+        else {
+          preview = made;
+          preview.root.position.set(STAGE.x, heightAt(STAGE.x, STAGE.z), STAGE.z);
+          scene.add(preview.root);
+        }
+        if (previewLook !== look) void reshapePreview();
       } else void reshapePreview();
+      if (mine !== generation || !preview) return;
       previewTurn = 0;
       preview.root.visible = true;
       mode = 'create';
@@ -342,10 +351,12 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       previewTurn += by;
     },
     async enterPlay(state, now) {
+      const mine = ++generation;
       clockOffset.ms = now - Date.now();
       const years = ageNow(state.look, state.born, now);
       if (!you) you = await Person.create(state.look, { shadows }, years);
       else await you.setLook(state.look, years);
+      if (mine !== generation) return;
       if (preview) preview.root.visible = false;
       player.setPerson(you);
       player.moveTo(state.x, state.z, state.yaw);
@@ -357,7 +368,9 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       player.update(input, 0, solids);
     },
     leavePlay() {
+      generation++;
       mode = 'home';
+      if (preview) preview.root.visible = false;
       Object.assign(input, makePlayInput());
       player.setPerson(null);
       others.clear();

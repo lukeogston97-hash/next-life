@@ -112,7 +112,8 @@ export class World extends DurableObject<WorldEnv> {
     const existing = this.sql.exec('SELECT id FROM people WHERE player = ? AND died IS NULL', player).toArray()[0];
     if (existing) return fail('already-alive', 409);
     const asked = (body as { look?: Record<string, unknown> } | null)?.look;
-    // Eye colour isn't chosen: it's picked here, unless the game sent a valid one.
+    // Eye colour isn't chosen: the game picks one at random to show while making the person, and the
+    // server picks one if it didn't.
     const look = checkLook(asked ? { eyes: randomEyes(random), ...asked } : null);
     if (typeof look === 'string') return fail('bad-look', 400, look);
     const spot = pickSpawn(random);
@@ -227,13 +228,17 @@ export class World extends DurableObject<WorldEnv> {
       send(before, { t: 'replaced' });
       before.close(4001, 'replaced');
     }
-    this.live.set(row.id, { x: row.x, z: row.z, yaw: row.yaw, g: 0, at: now, savedAt: now });
+    // Arriving, they're standing still, whatever they were doing when they were last seen.
+    if (row.act !== 0) this.changeAct(row, 0, now, null);
+    const fresh = this.row(row.id);
+    if (!fresh || fresh.died) return this.refuse(ws, 'no-person');
+    this.live.set(row.id, { x: fresh.x, z: fresh.z, yaw: fresh.yaw, g: 0, at: now, savedAt: now });
     const people: OtherPerson[] = this.sql
       .exec<PersonRow>('SELECT * FROM people WHERE died IS NULL AND id != ?', row.id)
       .toArray()
       .map((r) => this.otherOf(r));
-    send(ws, { t: 'welcome', now, person: this.stateOf(row, now), people });
-    if (!before) this.broadcast({ t: 'person', person: this.otherOf(row) }, ws);
+    send(ws, { t: 'welcome', now, person: this.stateOf(fresh, now), people });
+    if (!before) this.broadcast({ t: 'person', person: this.otherOf(fresh) }, ws);
   }
 
   private move(ws: WebSocket, who: Attachment, msg: Extract<ClientMessage, { t: 'move' }>): void {

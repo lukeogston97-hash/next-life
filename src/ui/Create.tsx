@@ -1,7 +1,7 @@
 // Making a person: sex, age, height, weight, hair, hair colour and skin, shown on the person standing in
 // the world as you choose (content/people.json has the choices, content/words.json the words).
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AGE, HAIR, HAIR_COLOURS, PEOPLE, SEXES, SKINS, defaultLook, heightRange, settleLook, weightRange, type Look, type Sex } from '../sim/people';
+import { AGE, HAIR, HAIR_COLOURS, PEOPLE, SEXES, SKINS, defaultLook, heightRange, randomEyes, settleLook, weightRange, type Look, type Sex } from '../sim/people';
 import type { WorldView } from '../world/view';
 import { W, fill } from './words';
 
@@ -14,7 +14,8 @@ export interface CreateProps {
 }
 
 export function Create(props: CreateProps) {
-  const [look, setLook] = useState<Look>(() => defaultLook('male'));
+  // Eye colour isn't a choice: picked at random, in realistic shares, for each new person.
+  const [look, setLook] = useState<Look>(() => ({ ...defaultLook('male'), eyes: randomEyes(Math.random) }));
   const drag = useRef<{ id: number; x: number } | null>(null);
 
   useEffect(() => {
