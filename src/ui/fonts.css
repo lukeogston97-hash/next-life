@@ -1,0 +1,4 @@
+/* Next Life's two typefaces (docs/design/brand.md).
+   Jost: the NEXT LIFE wordmark only. Inter: everything players read and tap. */
+@import '@fontsource-variable/jost';
+@import '@fontsource-variable/inter';

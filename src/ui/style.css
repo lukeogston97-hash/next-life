@@ -1,6 +1,4 @@
 /* Next Life's look: clean and minimal. White text and thin lines straight over the world. */
-@import '@fontsource-variable/manrope';
-@import '@fontsource-variable/cormorant-garamond';
 
 :root {
   --ink: #f1f1ec;
@@ -8,9 +6,12 @@
   --line: rgb(241 241 236 / 0.28);
   --shade: 5 9 16;
   --pad: clamp(1.25rem, 4vw, 3.25rem);
-  --font: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
-  /* The name: a timeless serif, for a world where what you do stays. */
-  --name-font: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  /* Everything players read and tap. */
+  --font: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* The wordmark: thin, uppercase, widely spaced, with a faint colour fringe (docs/design/brand.md). */
+  --mark-font: 'Jost Variable', 'Jost', system-ui, sans-serif;
+  --mark-track: 0.42em;
+  --mark-fringe: -0.016em 0 0 rgb(255 72 72 / 0.34), 0.016em 0 0 rgb(72 196 255 / 0.34);
   color-scheme: dark;
 }
 
@@ -87,12 +88,14 @@ button:focus-visible {
 
 .home-title {
   grid-area: title;
-  margin: 0 0 clamp(0.7rem, 1.8vh, 1.3rem);
-  font-family: var(--name-font);
-  font-weight: 500;
-  font-size: clamp(3.4rem, 9vw, 7.2rem);
-  line-height: 0.9;
-  letter-spacing: -0.012em;
+  margin: 0 0 clamp(1rem, 2.4vh, 1.6rem);
+  font-family: var(--mark-font);
+  font-weight: 260;
+  font-size: clamp(1.7rem, 3.5vw, 2.9rem);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: var(--mark-track);
+  text-shadow: var(--mark-fringe), 0 1px 14px rgb(0 0 0 / 0.35);
 }
 
 .home-menu {
@@ -116,16 +119,16 @@ button:focus-visible {
 .menu-button {
   position: relative;
   padding: 0.35rem 0;
-  font-weight: 480;
-  font-size: 1.04rem;
-  letter-spacing: 0.005em;
+  font-weight: 450;
+  font-size: 1rem;
+  letter-spacing: 0;
   color: var(--ink-soft);
   transition: color 0.25s ease;
 }
 
 .menu-item.is-primary .menu-button {
-  font-weight: 640;
-  font-size: 1.16rem;
+  font-weight: 600;
+  font-size: 1.1rem;
   color: var(--ink);
 }
 
@@ -196,8 +199,9 @@ button:focus-visible {
   }
   .home::before { height: 58%; }
   .home-title {
-    margin: 0.4rem 0 0;
-    font-size: clamp(3rem, 15vw, 4.8rem);
+    margin: 0.6rem 0 0;
+    font-weight: 300;
+    font-size: clamp(1.35rem, 6.4vw, 2rem);
   }
   .home-menu {
     flex-direction: column;
@@ -265,8 +269,8 @@ button:focus-visible {
 
 .sheet-head h2 {
   margin: 0;
-  font-weight: 260;
-  font-size: clamp(1.8rem, 4vw, 2.3rem);
+  font-weight: 300;
+  font-size: clamp(1.7rem, 3.6vw, 2.1rem);
   letter-spacing: -0.02em;
 }
 

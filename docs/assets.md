@@ -11,6 +11,6 @@ Everything here is free to use in a commercial game. Placeholders until Luke's o
 | Rocks (public/assets/rocks/rocks.glb, three rocks merged, Draco removed) | EZ-Tree's demo app assets ("Stones_1001" textures) | MIT (EZ-Tree) |
 | The day sky and clouds (src/world/sky.ts) | three.js SkyMesh, the Preetham model | MIT (three.js) |
 | Sun and moon positions | suncalc by Volodymyr Agafonkin | BSD-2-Clause |
-| Fonts: Manrope, Cormorant Garamond | Google Fonts via Fontsource | SIL Open Font License |
+| Fonts: Jost (the wordmark), Inter (the interface) | Google Fonts via Fontsource | SIL Open Font License |
 
 How the files were made (5 Dec 2026): ground and bark textures re-saved as JPG (grass at 512 px), bark ambient occlusion and roughness packed into one texture (oak_orm.jpg: red is occlusion, green is roughness), leaves saved as WebP with transparency, rocks merged into one GLB with shared textures using gltf-transform.

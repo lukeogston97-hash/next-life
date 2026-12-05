@@ -4,7 +4,7 @@ Decided with Luke, 5 Dec 2026 (v0.0.1).
 
 - Clean and minimal: white text and thin lines straight over the live world, so the world is the star. No panels or boxes on the home screen itself.
 - Behind it: the live world in real time (docs/design/world-look.md). The camera walks slowly round the clearing, looking in at the big tree.
-- The name: "Next Life" in Cormorant Garamond (a timeless serif, Luke asked for a font that suits better than the first sans; it fits a world where what you do stays). Everything else is Manrope. The loading screen shows the name in the same serif.
+- The name is the NEXT LIFE wordmark (docs/design/brand.md): thin uppercase Jost, widely spaced, with a faint colour fringe. Everything else is Inter. (A serif, Cormorant Garamond, was tried first the same evening; Luke preferred the thin uppercase look of the first placeholder page.) The loading screen shows the wordmark centred on near-black.
 - No tagline for now (Luke's pick).
 - Buttons, like Pocket Life: Play, What's new, Settings, Feedback. Play and Feedback say "Coming soon" under themselves for a moment until there's a world to walk in and somewhere for feedback to go.
 - Version bottom right: "v0.0.1 (test 1)" on the test link, "v0.0.1" on the release link (the build knows its branch from Cloudflare).

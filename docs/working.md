@@ -1,10 +1,10 @@
 # How we work: links, versions, checks
 
 ## The two links
-- Cloudflare Pages builds the game from this repo (`npm run build`, output `dist`).
-- `test` branch: the test link, `https://test.<project>.pages.dev`. Every change goes here first and Luke tries it.
-- `main` branch: the release link, `https://<project>.pages.dev`. Only when Luke says release: merge `test` into `main` and push.
-- Each release is a merge commit, so going back is reverting it (or Cloudflare's rollback in the dashboard).
+- Cloudflare hosts the game as a Worker called next-life that serves the built files (wrangler.jsonc). Workers Builds runs `npm run build` (output `dist`) on every push.
+- `test` branch: the test link, https://test-next-life.misty-glade-6e8e.workers.dev (a Worker Preview for the branch). Every change goes here first and Luke tries it. Preview builds have to be on in the Worker's Settings > Build > Branch control.
+- `main` branch: the release link, https://next-life.misty-glade-6e8e.workers.dev. Only when Luke says release: merge `test` into `main` and push.
+- Each release is a merge commit, so going back is reverting it (or a rollback in the Cloudflare dashboard).
 
 ## Versions
 - Major.Minor.Patch in content/version.json, shown on the home screen like "v0.0.1 (test 1)".
