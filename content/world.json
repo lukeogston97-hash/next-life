@@ -11,8 +11,214 @@
     "bank": 3.5,
     "wadeDepth": 0.45
   },
-  "bigTree": { "_help": "The big lone oak, on the pond's bank.", "x": 8.6, "z": -9.4, "height": 17 },
-  "clearing": { "_help": "Where the forest starts, by direction: about edge, give or take wobble.", "edge": 34, "wobble": 5 },
-  "cameraRing": { "_help": "The ring the home screen's camera walks round: nothing tall grows in it.", "inner": 17, "outer": 29 },
-  "spawn": { "_help": "New people start at a random spot between these distances, clear of trees, rocks and water.", "min": 12.5, "max": 24, "clearance": 1.2 }
+  "bigTree": {
+    "_help": "The big lone oak, on the pond's bank.",
+    "x": 8.6,
+    "z": -9.4,
+    "height": 17
+  },
+  "clearing": {
+    "_help": "Where the forest starts, by direction: about edge, give or take wobble.",
+    "edge": 34,
+    "wobble": 5
+  },
+  "cameraRing": {
+    "_help": "The ring the home screen's camera walks round: nothing tall grows in it.",
+    "inner": 17,
+    "outer": 29
+  },
+  "spawn": {
+    "_help": "New people start at a random spot between these distances, clear of trees, rocks and water.",
+    "min": 12.5,
+    "max": 24,
+    "clearance": 1.2
+  },
+  "trees": {
+    "_help": "Kinds of tree and bush, and how often each grows where. preset is an EZ-Tree shape (src/world/vendor/ez-tree/presets); leaf and bark name textures in public/assets. height is metres, give or take 18%. In zones, the numbers are shares: a kind with 40 grows twice as often as one with 20. Trees keep their places when kinds change (the places come from fixed seeds).",
+    "kinds": {
+      "oak-large": {
+        "preset": "Oak Large",
+        "leaf": "oak",
+        "bark": "oak",
+        "leafTint": "#e2e6d2",
+        "barkTint": "#e8dcc4",
+        "seed": 41,
+        "height": 17
+      },
+      "oak": {
+        "preset": "Oak Medium",
+        "leaf": "oak",
+        "bark": "oak",
+        "leafTint": "#dfe4cc",
+        "barkTint": "#e8dcc4",
+        "seed": 7,
+        "height": 13
+      },
+      "ash": {
+        "preset": "Ash Medium",
+        "leaf": "ash",
+        "bark": "oak",
+        "leafTint": "#f2f5e6",
+        "barkTint": "#d6d2c2",
+        "seed": 19,
+        "height": 14
+      },
+      "ash-large": {
+        "preset": "Ash Large",
+        "leaf": "ash",
+        "bark": "oak",
+        "leafTint": "#eef2de",
+        "barkTint": "#d6d2c2",
+        "seed": 23,
+        "height": 17
+      },
+      "birch": {
+        "preset": "Aspen Medium",
+        "leaf": "aspen",
+        "bark": "birch",
+        "leafTint": "#e4eecf",
+        "barkTint": "#f4f1ea",
+        "seed": 31,
+        "height": 14
+      },
+      "pine": {
+        "preset": "Pine Medium",
+        "leaf": "pine",
+        "bark": "pine",
+        "leafTint": "#d4dcc4",
+        "barkTint": "#e6ddd0",
+        "seed": 53,
+        "height": 16
+      },
+      "pine-large": {
+        "preset": "Pine Large",
+        "leaf": "pine",
+        "bark": "pine",
+        "leafTint": "#ccd6bd",
+        "barkTint": "#e6ddd0",
+        "seed": 59,
+        "height": 21
+      },
+      "oak-far": {
+        "preset": "Oak Small",
+        "leaf": "oak",
+        "bark": "oak",
+        "leafTint": "#dfe4cc",
+        "barkTint": "#e8dcc4",
+        "seed": 3,
+        "height": 14,
+        "far": true
+      },
+      "ash-far": {
+        "preset": "Ash Small",
+        "leaf": "ash",
+        "bark": "oak",
+        "leafTint": "#f2f5e6",
+        "barkTint": "#d6d2c2",
+        "seed": 11,
+        "height": 14,
+        "far": true
+      },
+      "pine-far": {
+        "preset": "Pine Small",
+        "leaf": "pine",
+        "bark": "pine",
+        "leafTint": "#d4dcc4",
+        "barkTint": "#e6ddd0",
+        "seed": 61,
+        "height": 17,
+        "far": true
+      },
+      "bush-ash": {
+        "preset": "Bush 1",
+        "leaf": "ash",
+        "bark": "oak",
+        "leafTint": "#e6efd8",
+        "barkTint": "#bdb6a6",
+        "seed": 5,
+        "height": 2.2,
+        "bush": true
+      },
+      "bush-aspen": {
+        "preset": "Bush 2",
+        "leaf": "aspen",
+        "bark": "oak",
+        "leafTint": "#9fc27a",
+        "barkTint": "#bdb6a6",
+        "seed": 13,
+        "height": 2.2,
+        "bush": true
+      },
+      "bush-oak": {
+        "preset": "Bush 3",
+        "leaf": "oak",
+        "bark": "oak",
+        "leafTint": "#d8e2c2",
+        "barkTint": "#bdb6a6",
+        "seed": 17,
+        "height": 1.8,
+        "bush": true
+      }
+    },
+    "zones": {
+      "edge": {
+        "_help": "The first 12 m of forest round the clearing.",
+        "oak": 40,
+        "ash": 28,
+        "ash-large": 12,
+        "birch": 20
+      },
+      "deep": {
+        "_help": "Further in, to the edge of the world and beyond.",
+        "oak": 26,
+        "ash": 16,
+        "ash-large": 10,
+        "birch": 10,
+        "pine": 24,
+        "pine-large": 14
+      },
+      "far": {
+        "_help": "Far past the edge of the world, drawn simpler.",
+        "oak-far": 40,
+        "ash-far": 26,
+        "pine-far": 34
+      }
+    },
+    "bushes": {
+      "bush-ash": 45,
+      "bush-aspen": 30,
+      "bush-oak": 25
+    }
+  },
+  "rocks": {
+    "_help": "Stones along the pond's edge (on top of the rocks in the meadow and the forest). size is metres across.",
+    "shore": {
+      "count": 18,
+      "seed": 40213,
+      "size": [
+        0.14,
+        0.5
+      ]
+    }
+  },
+  "grass": {
+    "_help": "The meadow's grass. Reeds grow in a band round the pond, taller and darker. Flowers are a small share of blades with a coloured head, in patches.",
+    "reeds": {
+      "inner": 0.9,
+      "outer": 1.16,
+      "height": [
+        0.9,
+        1.7
+      ]
+    },
+    "flowers": {
+      "share": 0.05,
+      "colours": [
+        "#f2efe6",
+        "#e9c84b",
+        "#a58ad0",
+        "#e8a6b8"
+      ]
+    }
+  }
 }

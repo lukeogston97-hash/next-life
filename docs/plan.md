@@ -29,12 +29,17 @@ Every decision gets checked against these (more in docs/vision.md).
 - Monetisation: not decided. Build nothing for it until it's agreed, and never pay-to-win.
 - Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server comes later, with the world saved in map squares that only store what players changed.
 - Home screen (first build): docs/design/home-screen.md. Brand: docs/design/brand.md.
+- Your person (Luke, 5 Dec 2026): male or female, ages 13 to 80, height, weight, a couple of hair styles, hair and skin colour, caveman hide coverings only. Realistic (MakeHuman). docs/design/people.md.
+- Needs (Luke, 5 Dec 2026): health, hunger, thirst and energy start at 100% and drop in real time; people can die; nothing refills them yet; while you're away your person stays awake where you left them (may change). Four minimal rings. docs/design/needs.md.
+- Online (Luke, 5 Dec 2026): the server is the next-life Cloudflare Worker with a Durable Object per world; your person stays in the world offline; players see each other live; devices link with a short code. docs/design/online.md.
+- Words players see: Claude's call, plain and on brand, icons where possible, all in content/words.json (Luke, 5 Dec 2026).
+- The world: a pond in the middle of the clearing, more kinds of tree (birch, pine), shore stones, reeds and wildflowers (5 Dec 2026). docs/design/world-look.md.
 
 ## Not decided yet
 - Controls: the walking test uses W A S D and mouse on a computer, and a joystick with drag to look on a phone (docs/design/playing.md). Settle them once Luke has tried it on both. Tapping to look at and use almost anything comes later, with items.
 - Whether players can take apart or damage what other people built, and how property is protected while ownership is left to players (the vision: ownership comes from communities and agreements).
-- What a new person starts with, and where.
-- What's left behind when someone dies (the body, belongings).
+- What a new person starts with (they start with nothing for now, at a random spot by the pond).
+- What's left behind when someone dies (the body, belongings). For now a dead person simply goes from the world.
 - Age rating, chat, moderation and reporting (needed before it goes public).
 
 ## Learned from Pocket Life
@@ -47,8 +52,8 @@ Every decision gets checked against these (more in docs/vision.md).
 ## Rough order
 1. Home screen with the live world (v0.0.1)
 2. Walk around a 100 m test patch on a phone and a computer, and settle the controls (test build up, Dec 2026)
-3. Online: one shared world where people see each other (the server, saving in map squares)
-4. Your person: making one, needs in real time, dying and starting again
+3. Online: one shared world where people see each other (the server, saving in map squares) (first part built, Dec 2026)
+4. Your person: making one, needs in real time, dying and starting again (built, Dec 2026)
 5. Gathering, crafting and building, realistically
 
 Future tasks say what to build next. Nothing in docs/vision.md is a request to build it now.

@@ -12,10 +12,12 @@ export const LAND_HALF = 130;
 const SEED_HEIGHT = 1_204_771;
 const SEED_HILLS = 9_330_115;
 const SEED_BARE = 4_482_067;
+const SEED_REEDS = 6_610_293;
 
 const nHeight = noise2(SEED_HEIGHT);
 const nHills = noise2(SEED_HILLS);
 const nBare = noise2(SEED_BARE);
+const nReeds = noise2(SEED_REEDS);
 
 /** The pond's settings (content/world.json). */
 export const POND = world.pond;
@@ -111,4 +113,13 @@ export function bareAt(x: number, z: number): number {
   const reach = pondReach(x, z);
   const mud = 1 - smoothstep(0.98, 1.06, reach);
   return Math.min(1, Math.max(patches + slopes, mud));
+}
+
+/** How much of the ground grows reeds, 0 to 1: a band round the pond's edge, in clumps (content/world.json). */
+export function reedsAt(x: number, z: number): number {
+  const { inner, outer } = world.grass.reeds;
+  const reach = pondReach(x, z);
+  const band = smoothstep(inner - 0.05, inner + 0.03, reach) * (1 - smoothstep(outer - 0.06, outer, reach));
+  if (band <= 0) return 0;
+  return band * smoothstep(-0.2, 0.3, nReeds(x / 2.1, z / 2.1));
 }

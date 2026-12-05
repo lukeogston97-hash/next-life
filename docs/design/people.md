@@ -1,0 +1,37 @@
+# People: making a person and how they look and move
+
+Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player creation male, female, age, height, weight, hair, colour. Just a couple hair styles, player will only have caveman style coverings."
+
+## Decided (Luke, 5 Dec 2026)
+- A new person chooses: male or female, age, height, weight, hair style, hair colour and skin colour.
+- Ages 13 to 80.
+- A couple of hair styles. Coverings are caveman style only: hide, nothing else.
+- Realistic, not low poly, and it has to stay smooth on phones.
+- Words: Claude's call, plain and on brand, icons where possible (all in content/words.json).
+
+## The choices (content/people.json)
+- Sex, age (13 to 80), height in cm (the range grows from a teen range at 13 to the adult range by 18), weight in kg (from a body mass index range of 16 to 38, so it always suits the height).
+- Hair: Short, Long, Ponytail. Hair colours: 9 natural colours. Skin: 8 tones, light to dark.
+- Eye colour isn't chosen: the server picks one when the person is made, in realistic shares.
+- Add or change any of these in content/people.json. The server checks every new person against the same file (src/sim/people.ts), so the game and server always agree.
+- People age in real time from the age chosen (src/sim/people.ts, ageNow).
+
+## How they're made
+- The body is MakeHuman's (CC0): one base mesh shaped by MakeHuman's own body shapes for sex, age and weight, then sized to the exact height. tools/people/build.py turns the MakeHuman data into public/assets/people/people.nlp (about 1.5 MB, loaded once); src/world/people/shape.ts does the shaping on the device. The three race shapes are averaged, so faces are neutral; skin colour comes only from the skin choice.
+- Skin: MakeHuman's skin textures (young, middle aged, old; light, medium, dark; male, female), tinted to the exact tone chosen.
+- Hair, eyebrows, eyelashes and eyes are MakeHuman's, fitted to each body. Hair textures are grey so any colour works.
+- Coverings: a hide skirt for everyone, and a hide band round the chest for women and girls. They're cut from MakeHuman's own clothing helpers, so they fit every body shape, with a rough cut edge. The hide texture is made by the build script.
+- Skeleton: MakeHuman's game engine skeleton (53 bones).
+- Movement (src/world/people/motion.ts): standing (breathing, small shifts and glances), walking and running, made in code from a handful of angles rather than recorded, so it fits every body and costs almost nothing. Stride length follows height.
+
+## On screen
+- Creation screen: the person stands in the meadow south of the pond with the choices beside them (computer) or below them (phone). Drag to turn them. Back goes home, Begin makes the person.
+- You start in third person (to see your person), V or the view button switches.
+- Other people are drawn the same way, the nearest 16 at once (src/world/others.ts).
+
+## Still to look at
+- Faces are MakeHuman's average: fine from a little way off, plain up close.
+- More hair styles, beards, and coverings people make themselves come with crafting.
+- A simpler body for people far away (MakeHuman has 1,600-point bodies), if many people gather.
+- Recorded movement (CMU motion capture is free to use) could replace the code-made walk later.
+- Swimming and sitting or lying down.

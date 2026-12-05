@@ -1,15 +1,43 @@
 // Where the trees, bushes and rocks are. Laid out from fixed seeds, so the same world comes out
 // every time and nothing ever moves. New kinds of thing get a seed of their own.
 import world from '../../content/world.json';
-import { LAND_HALF, WORLD_HALF, pondReach } from './land';
+import { LAND_HALF, POND, WORLD_HALF, pondEdge, pondReach } from './land';
 import type { Solid } from './walk';
 import { mulberry32, noise2 } from './noise';
 
-export type TreeKind = 'oakLarge' | 'oakMedium' | 'ashMedium' | 'ashLarge' | 'oakFar' | 'ashFar' | 'bushAsh' | 'bushAspen';
+/** A kind of tree or bush, as named in content/world.json (trees.kinds). */
+export type TreeKind = string;
 export type RockKind = 0 | 1 | 2;
 
+export interface TreeKindDef {
+  preset: string;
+  leaf: string;
+  bark: string;
+  leafTint: string;
+  barkTint: string;
+  seed: number;
+  height: number;
+  far?: boolean;
+  bush?: boolean;
+}
+
+export const TREE_KINDS = world.trees.kinds as Record<TreeKind, TreeKindDef>;
+
 export interface TreeSpot { kind: TreeKind; x: number; z: number; turn: number; height: number; tint: number; far: boolean }
-export interface RockSpot { kind: RockKind; x: number; z: number; turn: number; tilt: number; size: number }
+/** flat squashes a rock to make it lower (1 is as made). */
+export interface RockSpot { kind: RockKind; x: number; z: number; turn: number; tilt: number; size: number; flat: number }
+
+/** Picks a kind from shares (content/world.json), with one random number. */
+function pickKind(shares: Record<string, unknown>, r: number): TreeKind {
+  const entries = Object.entries(shares).filter((e): e is [string, number] => typeof e[1] === 'number');
+  const total = entries.reduce((sum, [, v]) => sum + v, 0);
+  let left = r * total;
+  for (const [k, v] of entries) {
+    left -= v;
+    if (left < 0) return k;
+  }
+  return entries[entries.length - 1][0];
+}
 
 const SEED_TREES = 72_115_903;
 const SEED_EDGE = 3_008_441;
@@ -54,7 +82,7 @@ function scatter(
 export function treeSpots(): TreeSpot[] {
   const spots: TreeSpot[] = [];
   // The big lone oak on the pond's bank.
-  spots.push({ kind: 'oakLarge', ...BIG_TREE, turn: 1.1, height: world.bigTree.height, tint: 0.5, far: false });
+  spots.push({ kind: 'oak-large', ...BIG_TREE, turn: 1.1, height: world.bigTree.height, tint: 0.5, far: false });
   const taken = [{ ...BIG_TREE }];
   const forest = scatter(
     SEED_TREES,
@@ -70,12 +98,13 @@ export function treeSpots(): TreeSpot[] {
     (r) => (r < 60 ? 7.5 : 8.5),
     taken,
   );
+  const zones = world.trees.zones;
   for (const p of forest) {
     const r = Math.hypot(p.x, p.z);
     const far = r > 62;
-    const pick = p.rand();
-    const kind: TreeKind = far ? (pick < 0.55 ? 'oakFar' : 'ashFar') : pick < 0.45 ? 'oakMedium' : pick < 0.8 ? 'ashMedium' : 'ashLarge';
-    const base = kind === 'ashLarge' ? 17 : kind === 'oakMedium' ? 13 : 14;
+    const edge = forestEdge(Math.atan2(p.z, p.x));
+    const kind = pickKind(far ? zones.far : r < edge + 12 ? zones.edge : zones.deep, p.rand());
+    const base = TREE_KINDS[kind]?.height ?? 14;
     spots.push({ kind, x: p.x, z: p.z, turn: p.rand() * Math.PI * 2, height: base * (0.82 + p.rand() * 0.36), tint: p.rand(), far });
   }
   // Bushes along the forest edge and a couple near the big tree.
@@ -96,9 +125,10 @@ export function treeSpots(): TreeSpot[] {
   for (const p of bushes) {
     const r = Math.hypot(p.x, p.z);
     if (r > CAMERA_RING.inner - 1 && r < CAMERA_RING.outer + 1) continue;
+    const kind = pickKind(world.trees.bushes, p.rand());
     spots.push({
-      kind: p.rand() < 0.6 ? 'bushAsh' : 'bushAspen', x: p.x, z: p.z, turn: p.rand() * Math.PI * 2,
-      height: 1.5 + p.rand() * 1.4, tint: p.rand(), far: r > 62,
+      kind, x: p.x, z: p.z, turn: p.rand() * Math.PI * 2,
+      height: (TREE_KINDS[kind]?.height ?? 2) * (0.68 + p.rand() * 0.64), tint: p.rand(), far: r > 62,
     });
   }
   return spots;
@@ -107,8 +137,8 @@ export function treeSpots(): TreeSpot[] {
 export function rockSpots(): RockSpot[] {
   const rand = mulberry32(SEED_ROCKS);
   const rocks: RockSpot[] = [];
-  const add = (x: number, z: number, size: number) =>
-    rocks.push({ kind: Math.floor(rand() * 3) as RockKind, x, z, size, turn: rand() * Math.PI * 2, tilt: (rand() - 0.5) * 0.5 });
+  const add = (x: number, z: number, size: number, flat = 1) =>
+    rocks.push({ kind: Math.floor(rand() * 3) as RockKind, x, z, size, turn: rand() * Math.PI * 2, tilt: (rand() - 0.5) * 0.5, flat });
   // A few round the big tree, on the side away from the water (out: away from the pond, side: along the bank).
   const far = Math.hypot(BIG_TREE.x, BIG_TREE.z) || 1;
   const out = { x: BIG_TREE.x / far, z: BIG_TREE.z / far };
@@ -135,6 +165,18 @@ export function rockSpots(): RockSpot[] {
     const r = 36 + rand() * 70;
     add(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 1.8);
   }
+  // Flat stones along the pond's edge, some half in the water.
+  const shore = world.rocks.shore;
+  const srand = mulberry32(shore.seed);
+  for (let n = 0; n < shore.count; n++) {
+    const a = srand() * Math.PI * 2;
+    const reach = 0.96 + srand() * 0.16;
+    const edge = pondEdge(a);
+    const size = shore.size[0] + (shore.size[1] - shore.size[0]) * srand() ** 1.6;
+    const x = POND.x + Math.cos(a) * edge * reach;
+    const z = POND.z + Math.sin(a) * edge * reach;
+    rocks.push({ kind: Math.floor(srand() * 3) as RockKind, x, z, size, turn: srand() * Math.PI * 2, tilt: (srand() - 0.5) * 0.3, flat: 0.45 + srand() * 0.35 });
+  }
   return rocks;
 }
 
@@ -146,7 +188,7 @@ export function solidsFrom(trees: readonly TreeSpot[], rocks: readonly RockSpot[
   const inWorld = (x: number, z: number) => Math.abs(x) < WORLD_HALF + 2 && Math.abs(z) < WORLD_HALF + 2;
   const out: Solid[] = [];
   for (const t of trees) {
-    if (t.kind === 'bushAsh' || t.kind === 'bushAspen' || !inWorld(t.x, t.z)) continue;
+    if (TREE_KINDS[t.kind]?.bush || !inWorld(t.x, t.z)) continue;
     out.push({ x: t.x, z: t.z, r: t.height * 0.028 });
   }
   for (const r of rocks) {

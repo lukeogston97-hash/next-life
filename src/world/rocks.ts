@@ -42,8 +42,8 @@ export function makeRocks(spots: RockSpot[], shapes: { geometry: THREE.BufferGeo
     list.forEach((s, i) => {
       e.set(s.tilt, s.turn, s.tilt * 0.6);
       q.setFromEuler(e);
-      const sink = s.size * 0.28;
-      m.compose(new THREE.Vector3(s.x, heightAt(s.x, s.z) - sink, s.z), q, new THREE.Vector3(s.size, s.size * 0.8, s.size));
+      const sink = s.size * 0.28 * s.flat;
+      m.compose(new THREE.Vector3(s.x, heightAt(s.x, s.z) - sink, s.z), q, new THREE.Vector3(s.size, s.size * 0.8 * s.flat, s.size));
       mesh.setMatrixAt(i, m);
     });
     mesh.castShadow = true;

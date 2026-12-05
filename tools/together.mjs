@@ -84,6 +84,20 @@ try {
   await c.waitForSelector(`text=${W.play.elsewhere}`, { timeout: 15_000 }).catch(() => null);
   check((await c.locator('.play-elsewhere').count()) === 1, 'the other device is told it is playing elsewhere');
   await c.screenshot({ path: 'tools/out/together-c-elsewhere.png' });
+
+  // B's person dies (the server's test-only time skip: four days pass), sees why, and starts a new life.
+  await b.evaluate(async () => {
+    const token = localStorage.getItem('nl.test.device');
+    await fetch('http://localhost:8787/v1/test/dev/skip', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ hours: 96 }) });
+  });
+  await b.waitForSelector('.death', { timeout: 15_000 }).catch(() => null);
+  check((await b.locator('.death').count()) === 1, 'dying shows the end of the life');
+  check((await b.locator('.death').innerText()).includes(W.death.causes.thirst), 'it says they died of thirst');
+  await b.waitForTimeout(2500);
+  await b.screenshot({ path: 'tools/out/together-b-death.png' });
+  await b.getByRole('button', { name: W.death.next }).click();
+  await b.waitForSelector('.create-panel', { timeout: 30_000 }).catch(() => null);
+  check((await b.locator('.create-panel').count()) === 1, 'Next life opens the creation screen');
 } catch (err) {
   console.error(err);
   failures++;

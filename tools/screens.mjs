@@ -25,7 +25,23 @@ const sizes = [
 const times = (args.times || '12:00,18:40,19:25,23:00').split(',');
 
 // Playing needs the game's server: run it on this computer, starting empty each time.
+// (If one is already running on 8787, stop it first: npm run server uses the same port.)
 let gameServer = null;
+const stopGameServer = () => {
+  if (!gameServer) return;
+  try {
+    process.kill(-gameServer.pid, 'SIGTERM');
+  } catch {
+    // already gone
+  }
+  gameServer = null;
+};
+process.on('exit', stopGameServer);
+process.on('uncaughtException', (err) => {
+  console.error(err);
+  stopGameServer();
+  process.exit(1);
+});
 const serverState = mkdtempSync(join(tmpdir(), 'nl-screens-'));
 if (args.play) {
   // Its own process group, so stopping it stops wrangler's helpers too.
@@ -126,13 +142,7 @@ for (const size of sizes) {
 }
 await browser.close();
 await server.close();
-if (gameServer) {
-  try {
-    process.kill(-gameServer.pid, 'SIGTERM');
-  } catch {
-    // already gone
-  }
-  await new Promise((r) => setTimeout(r, 800));
-}
+stopGameServer();
+await new Promise((r) => setTimeout(r, 800));
 rmSync(serverState, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

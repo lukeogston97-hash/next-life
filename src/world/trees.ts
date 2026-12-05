@@ -7,39 +7,25 @@ const {cameraPosition, clamp, dot, mx_noise_float, normalMap, normalize, positio
 import { heightAt } from '../sim/land';
 import { mulberry32 } from '../sim/noise';
 import type { SkyUniforms } from './sky';
-import type { TreeKind, TreeSpot } from '../sim/layout';
+import { TREE_KINDS, type TreeKind, type TreeKindDef, type TreeSpot } from '../sim/layout';
 // @ts-ignore: plain JavaScript, kept as it came (see the folder's LICENSE).
 import { Tree } from './vendor/ez-tree/tree.js';
 // @ts-ignore: plain JavaScript.
 import { loadPreset } from './vendor/ez-tree/presets/index.js';
 
+export interface BarkTextures {
+  color: THREE.Texture;
+  normal: THREE.Texture;
+  orm: THREE.Texture;
+}
+
+/** Textures by name, as the kinds in content/world.json ask for them. */
 export interface TreeTextures {
-  barkColor: THREE.Texture;
-  barkNormal: THREE.Texture;
-  barkOrm: THREE.Texture;
-  leaves: { oak: THREE.Texture; ash: THREE.Texture; aspen: THREE.Texture };
+  bark: Record<string, BarkTextures>;
+  leaves: Record<string, THREE.Texture>;
 }
 
-interface Kind {
-  preset: string;
-  leaf: keyof TreeTextures['leaves'];
-  leafTint: number;
-  barkTint: number;
-  /** Fewer, bigger leaves for trees far away. */
-  far?: boolean;
-  seed: number;
-}
-
-const KINDS: Record<TreeKind, Kind> = {
-  oakLarge: { preset: 'Oak Large', leaf: 'oak', leafTint: 0xe2e6d2, barkTint: 0xe8dcc4, seed: 41 },
-  oakMedium: { preset: 'Oak Medium', leaf: 'oak', leafTint: 0xdfe4cc, barkTint: 0xe8dcc4, seed: 7 },
-  ashMedium: { preset: 'Ash Medium', leaf: 'ash', leafTint: 0xf2f5e6, barkTint: 0xd6d2c2, seed: 19 },
-  ashLarge: { preset: 'Ash Large', leaf: 'ash', leafTint: 0xeef2de, barkTint: 0xd6d2c2, seed: 23 },
-  oakFar: { preset: 'Oak Small', leaf: 'oak', leafTint: 0xdfe4cc, barkTint: 0xe8dcc4, far: true, seed: 3 },
-  ashFar: { preset: 'Ash Small', leaf: 'ash', leafTint: 0xf2f5e6, barkTint: 0xd6d2c2, far: true, seed: 11 },
-  bushAsh: { preset: 'Bush 1', leaf: 'ash', leafTint: 0xe6efd8, barkTint: 0xbdb6a6, seed: 5 },
-  bushAspen: { preset: 'Bush 2', leaf: 'aspen', leafTint: 0x9fc27a, barkTint: 0xbdb6a6, seed: 13 },
-};
+type Kind = TreeKindDef;
 
 /** Grows one tree shape and returns its geometry, scaled so it stands 1 m tall with its base at 0. */
 function grow(kind: Kind): { branches: THREE.BufferGeometry; leaves: THREE.BufferGeometry; scale: { x: number; y: number } } {
@@ -67,10 +53,11 @@ function grow(kind: Kind): { branches: THREE.BufferGeometry; leaves: THREE.Buffe
 
 function barkMaterial(tex: TreeTextures, kind: Kind, uvScale: { x: number; y: number }): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+  const bark = tex.bark[kind.bark] ?? tex.bark.oak;
   const st = uv().mul(vec2(uvScale.x, 1 / uvScale.y));
-  mat.colorNode = texture(tex.barkColor, st).rgb.mul(new THREE.Color(kind.barkTint));
-  mat.normalNode = normalMap(texture(tex.barkNormal, st));
-  const orm = texture(tex.barkOrm, st);
+  mat.colorNode = texture(bark.color, st).rgb.mul(new THREE.Color(kind.barkTint));
+  mat.normalNode = normalMap(texture(bark.normal, st));
+  const orm = texture(bark.orm, st);
   mat.roughnessNode = orm.g.mul(0.2).add(0.78);
   mat.aoNode = orm.r;
   return mat;
@@ -78,7 +65,7 @@ function barkMaterial(tex: TreeTextures, kind: Kind, uvScale: { x: number; y: nu
 
 function leafMaterial(tex: TreeTextures, kind: Kind, sky: SkyUniforms): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.75, metalness: 0, alphaTest: 0.5 });
-  const leaf = texture(tex.leaves[kind.leaf], uv());
+  const leaf = texture(tex.leaves[kind.leaf] ?? tex.leaves.oak, uv());
   const col = leaf.rgb.mul(new THREE.Color(kind.leafTint));
   mat.colorNode = col;
   mat.opacityNode = leaf.a;
@@ -111,7 +98,8 @@ export function makeTrees(spots: TreeSpot[], farShare: number, tex: TreeTextures
   const up = new THREE.Vector3(0, 1, 0);
   const c = new THREE.Color();
   for (const [kindName, list] of byKind) {
-    const kind = KINDS[kindName];
+    const kind = TREE_KINDS[kindName];
+    if (!kind) continue;
     const shape = grow(kind);
     const bark = new THREE.InstancedMesh(shape.branches, barkMaterial(tex, kind, shape.scale), list.length);
     const leaves = new THREE.InstancedMesh(shape.leaves, leafMaterial(tex, kind, sky), list.length);

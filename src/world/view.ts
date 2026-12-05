@@ -110,17 +110,19 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     progress.tick();
     return t;
   };
-  progress.expect(10);
-  const [grass, dirt, dirtNormal, barkColor, barkNormal, barkOrm, oak, ash, aspen, rockShapes] = await Promise.all([
+  const barkNames = ['oak', 'pine', 'birch'];
+  const leafNames = ['oak', 'ash', 'aspen', 'pine'];
+  progress.expect(4 + barkNames.length * 3 + leafNames.length);
+  const loadBark = async (name: string) => {
+    const [color, normal, orm] = await Promise.all([load(`bark/${name}_color.jpg`, true), load(`bark/${name}_normal.jpg`, false), load(`bark/${name}_orm.jpg`, false)]);
+    return [name, { color, normal, orm }] as const;
+  };
+  const [grass, dirt, dirtNormal, barks, leafList, rockShapes] = await Promise.all([
     load('ground/grass_color.jpg', true),
     load('ground/dirt_color.jpg', true),
     load('ground/dirt_normal.jpg', false),
-    load('bark/oak_color.jpg', true),
-    load('bark/oak_normal.jpg', false),
-    load('bark/oak_orm.jpg', false),
-    load('leaves/oak.webp', true, false),
-    load('leaves/ash.webp', true, false),
-    load('leaves/aspen.webp', true, false),
+    Promise.all(barkNames.map(loadBark)),
+    Promise.all(leafNames.map(async (n) => [n, await load(`leaves/${n}.webp`, true, false)] as const)),
     loadRockShapes(ASSETS + 'rocks/rocks.glb').then((r) => (progress.tick(), r)),
   ]);
 
@@ -136,7 +138,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   scene.add(makeWater(land, sky, lighting));
   const grassField = makeGrass(quality.grassSide, quality.grassSize, land, sky);
   scene.add(grassField.mesh);
-  const trees = makeTrees(treeSpots(), quality.farTrees, { barkColor, barkNormal, barkOrm, leaves: { oak, ash, aspen } }, sky);
+  const trees = makeTrees(treeSpots(), quality.farTrees, { bark: Object.fromEntries(barks), leaves: Object.fromEntries(leafList) }, sky);
   scene.add(trees.group);
   const rocks = rockSpots();
   scene.add(makeRocks(rocks, rockShapes));

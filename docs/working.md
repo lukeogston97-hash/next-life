@@ -8,7 +8,7 @@
 - Release, only when Luke says ("release", "publish"): `npm run release` builds the game into release/ (shown without "test"), then commit and push. Each release is its own commit, so going back is reverting it.
 - site/ holds files for the site's root: _headers (hashed files kept for good, everything else checked every visit) and robots.txt (keeps /test/ out of search results).
 - Until the first release, release/ is a holding page with the wordmark.
-- The older next-life Worker (https://next-life.misty-glade-6e8e.workers.dev) builds the same thing from main. Luke can delete it in Cloudflare so each push only builds once.
+- The game's server is the next-life Worker (https://next-life.misty-glade-6e8e.workers.dev), deployed from main by Cloudflare Workers Builds using wrangler.jsonc. Keep it: it's where everyone's people live. docs/design/online.md.
 
 ## Versions
 - Major.Minor.Patch in content/version.json, shown on the home screen like "v0.0.1 (test 1)".
@@ -26,11 +26,14 @@
 ## Checks
 - `npm run check`: types (tsc) and quick tests (vitest). Run it before every push.
 - `npm run build`: the checks, then the build. Cloudflare runs this, so a failing check stops a broken deploy.
-- `npm run screens`: screenshots in Chrome at phone and computer sizes, at midday, sunset and night, plus any page errors. Run it when the look changes and look at them.
+- `npm run screens`: screenshots in Chrome at phone and computer sizes, at midday, sunset and night, plus any page errors. Run it when the look changes and look at them. `-- --play=1` also makes a person and plays (it runs the server on this computer).
+- `npm run server`: the server on this computer (port 8787); `npm run dev` then plays against it. `npm run server-check` checks the server end to end, `node tools/together.mjs` checks two players and linking in Chrome.
 - Add a check when adding a feature.
 
 ## Testing on the links
 - `?time=12:00` (any 24-hour time): the world at that time today on the world clock. Players always see the real time.
 - `?quality=low|medium|high`: a graphics setting just for that visit.
 - `?gl=webgpu`: draw with WebGPU where the browser has it (the default is WebGL 2 for now, see docs/design/world-look.md).
+- `?lineup=1` (or `?lineup=move`): a row of different people in front of the camera on the home screen, for checking how people look and move.
+- `?server=<address>`: play against another server.
 - Join them with &, like `?time=05:00&gl=webgpu`.

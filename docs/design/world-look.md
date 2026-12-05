@@ -3,8 +3,9 @@
 First built 5 Dec 2026 (v0.0.1). Luke asked for all of it in the first build, extras included.
 
 ## The land and what's on it
-- A meadow clearing with a big lone oak in the middle, an uneven forest edge about 34 m out, and forest beyond. The world players will walk in is 100 m x 100 m (src/sim/land.ts, WORLD_HALF); land is drawn out to 130 m each way, rising into low hills, so the world never ends at a cliff.
-- Heights and bare patches come from seeded noise (src/sim/land.ts) and the trees, bushes and rocks from seeded layouts (src/world/layout.ts). Same seeds, same world: nothing that exists may ever move. New kinds of thing get a seed of their own.
+- A meadow clearing with a pond in the middle and the big lone oak on its bank (Luke asked for "maybe a pond/lake in the center", 5 Dec 2026), an uneven forest edge about 34 m out, and forest beyond. The world players walk in is 100 m x 100 m (src/sim/land.ts, WORLD_HALF); land is drawn out to 130 m each way, rising into low hills, so the world never ends at a cliff.
+- Heights, bare patches and the pond come from src/sim/land.ts; trees, bushes and rocks from seeded layouts (src/sim/layout.ts). The settings are in content/world.json. Same seeds, same world: nothing that exists may ever move. New kinds of thing get a seed of their own.
+- The pond: about 17 m across, an uneven edge, 1.6 m deep in the middle with a shallow shelf. You can wade in up to about knee deep (0.45 m); deeper water stops you. Its water reflects the sky and the dark line of trees, shows the muddy bottom in the shallows, and ripples a little (src/world/water.ts). Mud round the edge is darker and wet.
 - Nothing tall stands in the ring the camera walks round (CAMERA_RING, 17 to 29 m out).
 
 ## Sky and time
@@ -16,8 +17,9 @@ First built 5 Dec 2026 (v0.0.1). Luke asked for all of it in the first build, ex
 
 ## Grass, trees, rocks
 - Grass blades fill a square round the camera (46 m on High) and thin out with distance. Each blade belongs to a fixed spot in the world, so moving never makes it jump. Wind rolls across it in gusts.
-- Trees and bushes are grown by EZ-Tree from its presets (oak, ash, bushes), drawn as instances with our own bark and leaf materials. Leaves sway and glow a little when looking towards the sun. Far trees have fewer, bigger leaves.
-- Rocks are three scanned-style rocks, partly sunk into the ground.
+- Grass varies: taller and shorter stretches, lusher and drier patches, wildflowers (white, yellow, purple and pink heads) in patches, and reeds in clumps round the pond, tall and stiff, some with dark seed heads (content/world.json, grass).
+- Trees and bushes are grown by EZ-Tree from its presets, drawn as instances with our own bark and leaf materials: oak, ash, birch (white bark) and pine, plus three kinds of bush. The first 12 m of forest is oak, ash and birch; further in, pines join them (content/world.json, trees: kinds and zones). Leaves sway and glow a little when looking towards the sun. Far trees are simpler.
+- Rocks are three scanned-style rocks, partly sunk into the ground, and flatter stones along the pond's edge, some half in the water.
 
 ## Quality and devices
 - Graphics: Low, Medium, High (src/world/quality.ts): sharpness, shadows, how much grass, how many far trees, how fine the ground is. If frames drop below about 40 a second the game draws a little less sharp (never below 0.75), and goes back up when it can.

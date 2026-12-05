@@ -319,6 +319,8 @@ export class Person {
           // The hair texture's strands average 0.5 grey, so twice the colour gives the colour.
           mat.color.copy(hairColour).multiplyScalar(2);
           mat.alphaTest = 0.4;
+          // Softer strand edges where the screen is multisampled (ignored where it isn't).
+          mat.alphaToCoverage = true;
           mat.side = THREE.DoubleSide;
           mat.roughness = 0.5;
           break;

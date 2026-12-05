@@ -4,13 +4,13 @@ import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
 const { mix, mx_noise_float, normalMap, positionWorld, rotateUV, smoothstep, texture, uv, vec2, vec3 } = T;
-import { LAND_HALF, WATER_LEVEL, bareAt, heightAt } from '../sim/land';
+import { LAND_HALF, WATER_LEVEL, bareAt, heightAt, reedsAt } from '../sim/land';
 
 /** Land data: one texel a metre, covering the whole drawn land. */
 export const DATA_STEP = 1;
 export const DATA_SIZE = Math.round((2 * LAND_HALF) / DATA_STEP) + 1;
 
-/** Height in R, grass in G, bare ground in B. Half floats so it filters smoothly everywhere. */
+/** Height in R, grass in G, bare ground in B, reeds in A. Half floats so it filters smoothly everywhere. */
 export function makeLandTexture(): THREE.DataTexture {
   const n = DATA_SIZE;
   const data = new Uint16Array(n * n * 4);
@@ -24,7 +24,7 @@ export function makeLandTexture(): THREE.DataTexture {
       data[k] = half(heightAt(x, z));
       data[k + 1] = half(1 - bare);
       data[k + 2] = half(bare);
-      data[k + 3] = half(1);
+      data[k + 3] = half(reedsAt(x, z));
     }
   }
   const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
