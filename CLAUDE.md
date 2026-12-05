@@ -17,7 +17,7 @@ Luke's realistic online survival game, and a social experiment: one shared world
 - Never handle Luke's passwords or keys.
 
 ## How to work
-- Small steps, a couple of things at a time. Test first: push to the `test` branch and Luke tries the test link (https://test-next-life.misty-glade-6e8e.workers.dev). Release only when Luke says ("release", "publish"): merge `test` into `main` (the release link, https://next-life.misty-glade-6e8e.workers.dev). See docs/working.md.
+- Small steps, a couple of things at a time. Test first: push to `main` and Luke tries the test copy at /test/ on the Pages site. Release only when Luke says ("release", "publish"): `npm run release` (builds into release/), commit, push. Links and details: docs/working.md.
 - Versions are Major.Minor.Patch in content/version.json. A test build only bumps "build"; patch goes up once per release; minor only when Luke says; 1.0.0 is the full game.
 - What's new is content/whats-new.json: one entry per version, lines in "added" (+), "improved" (~) and "fixed" (−). The checks enforce the format.
 - `npm run check` (types and tests) before every push. Cloudflare runs `npm run build`, which runs the checks first, so a failing check stops the deploy.
@@ -27,6 +27,7 @@ Luke's realistic online survival game, and a social experiment: one shared world
 
 ## Where things are
 - index.html: the page and the loading screen. src/main.ts starts everything.
+- release/: the saved release copy (made by `npm run release`, never edited by hand). site/: files for the site's root.
 - src/ui/: the home screen and panels (Preact, TSX). src/ui/style.css has the look, src/ui/fonts.css the two typefaces.
 - src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, grass, trees, rocks, camera.
 - src/sim/: rules the server will share later. Plain TypeScript: no three.js, no page. The world clock, the sun and moon.

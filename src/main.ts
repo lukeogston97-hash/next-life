@@ -7,7 +7,7 @@ import { App } from './ui/App';
 import { loadQualityChoice, resolveQuality, saveQualityChoice, type QualityChoice } from './world/quality';
 import { startWorld } from './world/view';
 
-const isRelease = __NL_BRANCH__ === 'main';
+const isRelease = __NL_CHANNEL__ === 'release';
 const versionLabel = isRelease ? `v${version.version}` : `v${version.version} (test ${version.build})`;
 
 const boot = document.getElementById('boot')!;

@@ -1,0 +1,8 @@
+# Cloudflare Pages headers. Files with a hash in their name never change, so they can be kept for good;
+# everything else is checked on every visit so old and new never mix.
+/*
+  Cache-Control: no-cache
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/test/assets/*
+  Cache-Control: public, max-age=31536000, immutable

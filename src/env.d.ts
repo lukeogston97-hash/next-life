@@ -1,4 +1,4 @@
 /// <reference types="vite/client" />
 
-/** The git branch Cloudflare built from: "main" is the release link, anything else is a test build. */
-declare const __NL_BRANCH__: string;
+/** Which copy of the game this is: "release" (the main link) or "test" (the /test/ link). */
+declare const __NL_CHANNEL__: 'release' | 'test';

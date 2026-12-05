@@ -1,11 +1,12 @@
 import { defineConfig } from 'vitest/config';
 
-// One page, built into dist/ for Cloudflare Pages. The test branch is the test link, main is the release link.
-// Cloudflare tells the build which branch it's building (WORKERS_CI_BRANCH for Workers Builds,
-// CF_PAGES_BRANCH for Pages); the page shows "(test N)" on anything but main.
-export default defineConfig({
+// Two copies of the game on one Cloudflare Pages site (like Pocket Life):
+// - the test copy, built from the latest code on every push, at /test/   (npm run build)
+// - the release copy, built only when Luke says release, at /           (npm run release, saved in release/)
+// "--mode release" makes the release copy; anything else is the test copy and shows "(test N)".
+export default defineConfig(({ mode }) => ({
   define: {
-    __NL_BRANCH__: JSON.stringify(process.env.WORKERS_CI_BRANCH || process.env.CF_PAGES_BRANCH || 'local'),
+    __NL_CHANNEL__: JSON.stringify(mode === 'release' ? 'release' : 'test'),
   },
   build: {
     target: 'es2022',
@@ -15,4 +16,4 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
   },
-});
+}));

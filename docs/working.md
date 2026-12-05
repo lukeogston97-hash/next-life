@@ -1,10 +1,12 @@
 # How we work: links, versions, checks
 
 ## The two links
-- Cloudflare hosts the game as a Worker called next-life that serves the built files (wrangler.jsonc). Workers Builds runs `npm run build` (output `dist`) on every push.
-- `test` branch: the test link, https://test-next-life.misty-glade-6e8e.workers.dev (a Worker Preview for the branch). Every change goes here first and Luke tries it. Preview builds have to be on in the Worker's Settings > Build > Branch control.
-- `main` branch: the release link, https://next-life.misty-glade-6e8e.workers.dev. Only when Luke says release: merge `test` into `main` and push.
-- Each release is a merge commit, so going back is reverting it (or a rollback in the Cloudflare dashboard).
+- One Cloudflare Pages site holds both copies of the game, like Pocket Life: the release copy at the root and the test copy at /test/. The Pages project's name sets the address (Luke asked for nextlife.pages.dev; if that name is taken Cloudflare adds letters, so check the address it gives).
+- Everything goes on `main`. Every push rebuilds the site (`npm run build`, output `dist`): the test copy is built fresh from the latest code into /test/, and the release copy is whatever is saved in release/.
+- Release, only when Luke says ("release", "publish"): `npm run release` builds the game into release/ (shown without "test"), then commit and push. Each release is its own commit, so going back is reverting it.
+- site/ holds files for the site's root: _headers (hashed files kept for good, everything else checked every visit) and robots.txt (keeps /test/ out of search results).
+- Until the first release, release/ is a holding page with the wordmark.
+- The older next-life Worker on workers.dev builds the same thing from main (https://next-life.misty-glade-6e8e.workers.dev and /test/ there), and can be deleted once the Pages site works.
 
 ## Versions
 - Major.Minor.Patch in content/version.json, shown on the home screen like "v0.0.1 (test 1)".
