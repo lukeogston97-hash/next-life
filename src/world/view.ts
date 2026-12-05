@@ -153,6 +153,11 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   const clockOffset = { ms: 0 };
   const others = new Others(shadows && quality.people.shadows, quality.people.bodies, () => Date.now() + clockOffset.ms);
   scene.add(others.group);
+  // Names over people's heads: a layer above the world, below the buttons.
+  const nameLayer = document.createElement('div');
+  nameLayer.className = 'names';
+  host.appendChild(nameLayer);
+  others.setNameLayer(nameLayer);
   let you: Person | null = null;
   let preview: Person | null = null;
   let previewTurn = 0;
@@ -252,6 +257,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       updateSky();
     }
     place();
+    if (mode === 'play') others.placeNames(camera, host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight, player.position);
     renderer.render(scene, camera);
     adapt(now);
     drawn++;
@@ -347,6 +353,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       window.removeEventListener('resize', onResize);
       renderer.dispose();
       canvas.remove();
+      nameLayer.remove();
     },
   };
 }

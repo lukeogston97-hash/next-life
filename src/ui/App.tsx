@@ -170,11 +170,11 @@ export function App({ versionLabel, quality, onQuality, world, report }: AppProp
     }
   };
 
-  const begin = async (look: Look) => {
+  const begin = async (look: Look, name: string) => {
     setBusy(true);
     setProblem(null);
     try {
-      const person = await client.makePerson(look);
+      const person = await client.makePerson(look, name);
       await startPlaying(person);
     } catch (err) {
       if (err instanceof ServerError && err.code === 'already-alive') void play();

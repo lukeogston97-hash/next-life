@@ -9,6 +9,13 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 - Realistic, not low poly, and it has to stay smooth on phones.
 - Words: Claude's call, plain and on brand, icons where possible (all in content/words.json).
 
+## Names (Luke, 6 Dec 2026)
+- Every person is given a name when made. Begin waits until there is one. The field sits between Back and Begin, so it's always in sight, even on a phone.
+- Up to 20 characters: letters from any language, spaces, hyphens and apostrophes (content/people.json, name). The game tidies a name as it's typed and the server checks it with the same rules (src/sim/people.ts, tidyName and checkName).
+- Others see your name over your head when they're within 10 m (showWithin), fading over the last 2 m. You don't see your own.
+- The name also shows when your person dies.
+- Still to look at: names aren't checked for rude words yet (needed before the release link goes public, with moderation and reporting).
+
 ## The choices (content/people.json)
 - Sex, age (13 to 80), height in cm (the range grows from a teen range at 13 to the adult range by 18), weight in kg (from a body mass index range of 16 to 38, so it always suits the height).
 - Hair: Short, Long, Ponytail. Hair colours: 9 natural colours. Skin: 8 tones, light to dark.

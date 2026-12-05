@@ -1,13 +1,13 @@
-// Making a person: sex, age, height, weight, hair, hair colour and skin, shown on the person standing in
-// the world as you choose (content/people.json has the choices, content/words.json the words).
+// Making a person: a name, sex, age, height, weight, hair, hair colour and skin, shown on the person
+// standing in the world as you choose (content/people.json has the choices, content/words.json the words).
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AGE, HAIR, HAIR_COLOURS, PEOPLE, SEXES, SKINS, defaultLook, heightRange, randomEyes, settleLook, weightRange, type Look, type Sex } from '../sim/people';
+import { AGE, HAIR, HAIR_COLOURS, NAME, PEOPLE, SEXES, SKINS, checkName, defaultLook, heightRange, randomEyes, settleLook, tidyName, weightRange, type Look, type Sex } from '../sim/people';
 import type { WorldView } from '../world/view';
 import { W, fill } from './words';
 
 export interface CreateProps {
   world: WorldView;
-  onBegin: (look: Look) => void;
+  onBegin: (look: Look, name: string) => void;
   onBack: () => void;
   busy: boolean;
   problem: string | null;
@@ -16,7 +16,13 @@ export interface CreateProps {
 export function Create(props: CreateProps) {
   // Eye colour isn't a choice: picked at random, in realistic shares, for each new person.
   const [look, setLook] = useState<Look>(() => ({ ...defaultLook('male'), eyes: randomEyes(Math.random) }));
+  const [name, setName] = useState('');
   const drag = useRef<{ id: number; x: number } | null>(null);
+  // Begin needs a name: a person can't start without one.
+  const named = checkName(name);
+  const begin = () => {
+    if (named && !props.busy) props.onBegin(look, named);
+  };
 
   useEffect(() => {
     void props.world.showCreate(look);
@@ -91,7 +97,28 @@ export function Create(props: CreateProps) {
           <button type="button" class="link-button" onClick={props.onBack}>
             {W.create.back}
           </button>
-          <button type="button" class="action" disabled={props.busy} onClick={() => props.onBegin(look)}>
+          <input
+            class="create-name"
+            type="text"
+            value={name}
+            placeholder={W.create.name}
+            aria-label={W.create.name}
+            maxLength={NAME.max * 2}
+            autoComplete="off"
+            autoCapitalize="words"
+            spellcheck={false}
+            enterKeyHint="go"
+            onInput={(e) => {
+              const field = e.currentTarget as HTMLInputElement;
+              const tidy = tidyName(field.value);
+              if (tidy !== field.value) field.value = tidy;
+              setName(tidy);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') begin();
+            }}
+          />
+          <button type="button" class="action" disabled={props.busy || !named} onClick={begin}>
             {W.create.begin}
           </button>
         </div>

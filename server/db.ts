@@ -37,6 +37,8 @@ const STEPS: string[] = [
      player TEXT NOT NULL,
      expires INTEGER NOT NULL
    );`,
+  // 2: people have names (people made before this have an empty one).
+  `ALTER TABLE people ADD COLUMN name TEXT NOT NULL DEFAULT ''`,
 ];
 
 /** Brings the tables up to date. Returns the version the data is now at. */
@@ -56,6 +58,7 @@ export function migrate(sql: SqlStorage): number {
 export interface PersonRow extends Record<string, SqlStorageValue> {
   id: string;
   player: string;
+  name: string;
   born: number;
   look: string;
   x: number;

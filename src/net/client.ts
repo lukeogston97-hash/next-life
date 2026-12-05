@@ -104,8 +104,8 @@ export class GameClient {
     }
   }
 
-  makePerson(look: Look): Promise<PersonState> {
-    return this.call<PersonState>('POST', 'people', { look });
+  makePerson(look: Look, name: string): Promise<PersonState> {
+    return this.call<PersonState>('POST', 'people', { look, name });
   }
 
   /** A short code to type on another device, to play the same person there. */

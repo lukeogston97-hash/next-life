@@ -26,6 +26,7 @@
     "leaveBehind": "The person on this device will stay in the world without you."
   },
   "create": {
+    "name": "Name",
     "male": "Male",
     "female": "Female",
     "age": "Age",

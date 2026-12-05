@@ -80,7 +80,7 @@ function connect(token) {
   const closed = new Promise((r) => (ws.onclose = (e) => r(e.code)));
   const opened = new Promise((r, j) => {
     ws.onopen = () => {
-      ws.send(JSON.stringify({ t: 'hello', token, v: 1 }));
+      ws.send(JSON.stringify({ t: 'hello', token, v: 2 }));
       r();
     };
     ws.onerror = j;
@@ -120,13 +120,16 @@ try {
   check(me0.status === 200 && me0.data.person === null, 'a new player has no person yet');
   check((await call('GET', 'me', { token: 'x'.repeat(43) })).status === 401, 'an unknown device is turned away');
 
-  const bad = await call('POST', 'people', { token: tokenA, body: { look: { ...LOOK, age: 9 } } });
+  const bad = await call('POST', 'people', { token: tokenA, body: { look: { ...LOOK, age: 9 }, name: 'Ada' } });
   check(bad.status === 400 && bad.data.error === 'bad-look', 'a look outside the rules is turned down');
-  const made = await call('POST', 'people', { token: tokenA, body: { look: LOOK } });
+  const nameless = await call('POST', 'people', { token: tokenA, body: { look: LOOK, name: ' 42 ' } });
+  check(nameless.status === 400 && nameless.data.error === 'bad-name', 'a person needs a name');
+  const made = await call('POST', 'people', { token: tokenA, body: { look: LOOK, name: '  Ada   Ng<b>7 ' } });
   check(made.status === 200 && made.data.id && made.data.needs.thirst === 100, 'makes a person, needs full');
+  check(made.data.name === 'Ada Ngb', 'keeps the name, tidied: letters and single spaces');
   check(typeof made.data.look.eyes === 'string', 'picks eye colour');
   const personA = made.data;
-  check((await call('POST', 'people', { token: tokenA, body: { look: LOOK } })).status === 409, 'only one living person per player');
+  check((await call('POST', 'people', { token: tokenA, body: { look: LOOK, name: 'Ada' } })).status === 409, 'only one living person per player');
 
   const link = await call('POST', 'link', { token: tokenA });
   check(link.status === 200 && /^[2-9A-Z]{8}$/.test(link.data.code), 'shows a link code');
@@ -140,13 +143,14 @@ try {
 
   // A second player, to watch the first.
   const c = await call('POST', 'join');
-  const personC = (await call('POST', 'people', { token: c.data.token, body: { look: { ...LOOK, sex: 'male', height: 180, weight: 75, hair: 'short' } } })).data;
+  const personC = (await call('POST', 'people', { token: c.data.token, body: { look: { ...LOOK, sex: 'male', height: 180, weight: 75, hair: 'short' }, name: 'Tom' } })).data;
 
   const liveA = connect(tokenA);
   await liveA.opened;
   const welcomeA = await liveA.wait((m) => m.t === 'welcome');
   check(welcomeA.person.id === personA.id, 'live: welcome with your person');
   check(welcomeA.people.some((p) => p.id === personC.id && p.online === false), 'live: sees the other person, away');
+  check(welcomeA.people.some((p) => p.id === personC.id && p.name === 'Tom'), "live: knows the other person's name");
 
   const liveC = connect(c.data.token);
   await liveC.opened;
@@ -203,7 +207,8 @@ try {
   const died = await liveA2.wait((m) => m.t === 'died');
   check(died.person.cause === 'thirst', 'live: told you died');
   check((await liveA2.closed) === 4002, 'live: the connection ends');
-  const again = await call('POST', 'people', { token: tokenA, body: { look: { ...LOOK, age: 13, height: 150, weight: 40 } } });
+  check(skip2.data.last?.name === 'Ada Ngb', 'the person who died keeps their name');
+  const again = await call('POST', 'people', { token: tokenA, body: { look: { ...LOOK, age: 13, height: 150, weight: 40 }, name: 'Zoë' } });
   check(again.status === 200 && again.data.id !== personA.id, 'a new life: a new person, 13 years old');
 } catch (err) {
   console.error(err);

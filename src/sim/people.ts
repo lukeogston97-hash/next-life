@@ -19,6 +19,7 @@ export interface Look {
 }
 
 export const PEOPLE = data;
+export const NAME = data.name;
 export const SEXES = data.sexes as Sex[];
 export const AGE = data.age;
 export const HAIR = data.hair;
@@ -104,6 +105,26 @@ export function checkLook(input: unknown): Look | string {
   const eyes = pick('eyes', EYES);
   if (!eyes) return 'eyes';
   return { sex, age, height, weight, hair, hairColour, skin, eyes };
+}
+
+/**
+ * Tidies a name as it's typed: letters from any language, spaces, hyphens and apostrophes only, no
+ * doubled or leading spaces, and no longer than the most allowed (content/people.json, name).
+ */
+export function tidyName(input: string): string {
+  const kept = input
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M} '’-]/gu, '')
+    .replace(/ {2,}/g, ' ')
+    .replace(/^ /, '');
+  return [...kept].slice(0, NAME.max).join('');
+}
+
+/** Checks a name sent to the server. Returns the name, tidied, or null if it isn't one. */
+export function checkName(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const name = tidyName(input).trim();
+  return /\p{L}/u.test(name) ? name : null;
 }
 
 /** Age now, in years with a fraction: people age in real time from the moment they're made. */

@@ -36,19 +36,30 @@ async function open(name) {
   return page;
 }
 
-async function makePerson(page, sex) {
+async function makePerson(page, sex, name) {
   await page.getByRole('button', { name: W.home.play }).click();
   await page.waitForSelector('.create-panel', { timeout: 60_000 });
   await page.getByRole('button', { name: W.create[sex], exact: true }).click();
-  await page.getByRole('button', { name: W.create.begin }).click();
+  const begin = page.getByRole('button', { name: W.create.begin });
+  check(await begin.isDisabled(), 'Begin waits for a name');
+  await page.getByRole('textbox', { name: W.create.name }).fill(name);
+  await begin.click();
   await page.waitForFunction(() => window.__nl.screen === 'play', null, { timeout: 60_000 });
+}
+
+/** The server's test-only move: puts a player's person somewhere. */
+async function place(page, x, z) {
+  await page.evaluate(async ([x, z]) => {
+    const token = localStorage.getItem('nl.test.device');
+    await fetch('http://localhost:8787/v1/test/dev/place', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ x, z }) });
+  }, [x, z]);
 }
 
 try {
   const a = await open('a');
   const b = await open('b');
-  await makePerson(a, 'female');
-  await makePerson(b, 'male');
+  await makePerson(a, 'female', 'Ada');
+  await makePerson(b, 'male', 'Tom');
   await b.waitForFunction(() => window.__nl.others() >= 1, null, { timeout: 20_000 }).catch(() => null);
   check((await b.evaluate(() => window.__nl.others())) >= 1, 'the second player sees the first');
   check((await a.evaluate(() => window.__nl.others())) >= 1, 'the first player sees the second');
@@ -63,6 +74,14 @@ try {
 
   // A shows a link code in Settings; a third device types it and takes over A's person.
   await a.getByRole('button', { name: W.play.menu }).click();
+  // A is away now: put A's person 4 m in front of B, and B sees A's name over their head.
+  const bw = await b.evaluate(() => window.__nl.where());
+  await place(a, bw.x - Math.sin(bw.yaw) * 4, bw.z - Math.cos(bw.yaw) * 4);
+  await b.waitForSelector('.name-tag', { state: 'visible', timeout: 15_000 }).catch(() => null);
+  const tags = await b.locator('.name-tag:visible').allInnerTexts();
+  check(tags.includes('Ada'), `B sees A's name over their head (${tags.join(', ') || 'none'})`);
+  await b.waitForTimeout(1500);
+  await b.screenshot({ path: 'tools/out/together-b-name.png' });
   await a.getByRole('button', { name: W.home.settings }).click();
   await a.getByRole('button', { name: W.devices.show }).click();
   const code = (await a.locator('.device-code .code').innerText()).trim();

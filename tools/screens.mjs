@@ -93,6 +93,7 @@ for (const size of sizes) {
       await page.waitForSelector('.create-panel', { timeout: 60_000 });
       await page.getByRole('button', { name: W.create.female, exact: true }).click();
       await page.waitForTimeout(3500);
+      await page.getByRole('textbox', { name: W.create.name }).fill('Ada');
       await page.screenshot({ path: `tools/out/${name}-create.png` });
       await page.getByRole('button', { name: W.create.begin }).click();
       await page.waitForFunction(() => window.__nl.screen === 'play', null, { timeout: 60_000 });

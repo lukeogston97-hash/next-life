@@ -2,7 +2,7 @@
 // who is playing. The server decides everything; games only ask (docs/design/online.md).
 import { DurableObject } from 'cloudflare:workers';
 import { GAITS, advanceNeeds, canRun, completeNeeds, freshNeeds, secondsUntilDeath, type Needs } from '../src/sim/needs';
-import { checkLook, randomEyes, type Look } from '../src/sim/people';
+import { checkLook, checkName, randomEyes, type Look } from '../src/sim/people';
 import { pondBarrier, WORLD_HALF } from '../src/sim/land';
 import { pickSpawn } from '../src/sim/spawn';
 import { WALK } from '../src/sim/walk';
@@ -19,6 +19,7 @@ import {
   type ServerMessage,
 } from '../src/sim/protocol';
 import { migrate, type PersonRow } from './db';
+import server from '../content/server.json';
 import { hashToken, linkCode, newId, newToken, normaliseCode, random } from './keys';
 
 /** Which person a live connection plays, once it has said hello. */
@@ -52,6 +53,7 @@ export class World extends DurableObject<WorldEnv> {
   private sql: SqlStorage;
   private live = new Map<string, Live>();
   private limits = new Map<string, { count: number; until: number }>();
+  private resetChecked = false;
 
   constructor(ctx: DurableObjectState, env: WorldEnv) {
     super(ctx, env);
@@ -68,6 +70,7 @@ export class World extends DurableObject<WorldEnv> {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/v1\/[a-z]+\//, '');
+    this.resetIfAsked(url.pathname.match(/^\/v1\/([a-z]+)\//)?.[1] ?? '');
     try {
       if (path === 'live') return this.openLive(request);
       if (request.method === 'POST' && path === 'join') return this.join(request);
@@ -78,6 +81,7 @@ export class World extends DurableObject<WorldEnv> {
       if (request.method === 'POST' && path === 'people') return this.makePerson(player, await readJson(request));
       if (request.method === 'POST' && path === 'link') return json(this.makeLink(player));
       if (request.method === 'POST' && path === 'dev/skip' && this.env.DEV === '1') return this.skip(player, await readJson(request));
+      if (request.method === 'POST' && path === 'dev/place' && this.env.DEV === '1') return this.place(player, await readJson(request));
       return fail('bad-request', 404);
     } catch (err) {
       console.error('request failed', path, err);
@@ -111,25 +115,47 @@ export class World extends DurableObject<WorldEnv> {
     this.settleDeaths(now);
     const existing = this.sql.exec('SELECT id FROM people WHERE player = ? AND died IS NULL', player).toArray()[0];
     if (existing) return fail('already-alive', 409);
-    const asked = (body as { look?: Record<string, unknown> } | null)?.look;
+    const asked = body as { look?: Record<string, unknown>; name?: unknown } | null;
     // Eye colour isn't chosen: the game picks one at random to show while making the person, and the
     // server picks one if it didn't.
-    const look = checkLook(asked ? { eyes: randomEyes(random), ...asked } : null);
+    const look = checkLook(asked?.look ? { eyes: randomEyes(random), ...asked.look } : null);
     if (typeof look === 'string') return fail('bad-look', 400, look);
+    const name = checkName(asked?.name);
+    if (name === null) return fail('bad-name', 400);
     const spot = pickSpawn(random);
     const id = newId('h');
     const needs = freshNeeds();
     const death = secondsUntilDeath(needs, 'idle');
     this.sql.exec(
-      `INSERT INTO people (id, player, born, look, x, z, yaw, needs, needs_at, act, dies_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
-      id, player, now, JSON.stringify(look), round(spot.x), round(spot.z), round(spot.yaw), JSON.stringify(needs), now,
+      `INSERT INTO people (id, player, name, born, look, x, z, yaw, needs, needs_at, act, dies_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+      id, player, name, now, JSON.stringify(look), round(spot.x), round(spot.z), round(spot.yaw), JSON.stringify(needs), now,
       Number.isFinite(death.seconds) ? Math.round(now + death.seconds * 1000) : null,
     );
     this.scheduleAlarm();
     const row = this.row(id)!;
     this.broadcast({ t: 'person', person: this.otherOf(row) }, null);
     return json(this.stateOf(row, now));
+  }
+
+  /**
+   * Empties the world when its number in content/server.json (resets) is higher than the last reset done
+   * here: every player, device, person and link code goes, and everyone starts again.
+   */
+  private resetIfAsked(world: string): void {
+    if (this.resetChecked) return;
+    this.resetChecked = true;
+    const want = (server.resets as Record<string, unknown>)[world];
+    if (typeof want !== 'number') return;
+    const row = this.sql.exec<{ value: string }>("SELECT value FROM meta WHERE key = 'reset'").toArray()[0];
+    if (want <= (row ? Number(row.value) : 0)) return;
+    // Anyone still connected is told their device is unknown, so their game starts again too.
+    for (const ws of this.ctx.getWebSockets()) this.refuse(ws, 'unknown-device');
+    this.sql.exec('DELETE FROM people; DELETE FROM devices; DELETE FROM players; DELETE FROM links;');
+    this.sql.exec("INSERT INTO meta (key, value) VALUES ('reset', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(want));
+    this.live.clear();
+    void this.ctx.storage.deleteAlarm();
+    console.log(`world ${world}: reset ${want}`);
   }
 
   /** For testing on this computer only: moves a person's clock back, as if hours had passed. */
@@ -141,6 +167,21 @@ export class World extends DurableObject<WorldEnv> {
     const now = Date.now();
     this.settleDeaths(now);
     this.scheduleAlarm();
+    return json(this.me(player));
+  }
+
+  /** For testing on this computer only: moves a person somewhere, as if they had walked there. */
+  private place(player: string, body: unknown): Response {
+    const at = body as { x?: unknown; z?: unknown } | null;
+    const x = Number(at?.x);
+    const z = Number(at?.z);
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return fail('bad-request', 400);
+    const row = this.sql.exec<PersonRow>('SELECT * FROM people WHERE player = ? AND died IS NULL', player).toArray()[0];
+    if (!row) return fail('no-person', 404);
+    this.sql.exec('UPDATE people SET x = ?, z = ? WHERE id = ?', round(x), round(z), row.id);
+    const live = this.live.get(row.id);
+    if (live) Object.assign(live, { x: round(x), z: round(z) });
+    this.broadcast({ t: 'person', person: this.otherOf(this.row(row.id)!) }, null);
     return json(this.me(player));
   }
 
@@ -369,14 +410,14 @@ export class World extends DurableObject<WorldEnv> {
     const live = this.live.get(row.id);
     if (row.died) {
       return {
-        id: row.id, look: JSON.parse(row.look) as Look, born: row.born, x: row.x, z: row.z, yaw: row.yaw,
+        id: row.id, name: row.name, look: JSON.parse(row.look) as Look, born: row.born, x: row.x, z: row.z, yaw: row.yaw,
         needs: completeNeeds(JSON.parse(row.needs) as Partial<Needs>), needsAt: row.needs_at, act: 0,
         died: row.died, cause: row.cause ?? undefined,
       };
     }
     const out = this.needsNow(row, now);
     return {
-      id: row.id, look: JSON.parse(row.look) as Look, born: row.born,
+      id: row.id, name: row.name, look: JSON.parse(row.look) as Look, born: row.born,
       x: live?.x ?? row.x, z: live?.z ?? row.z, yaw: live?.yaw ?? row.yaw,
       needs: roundNeeds(out.needs), needsAt: now, act: row.act,
     };
@@ -386,7 +427,7 @@ export class World extends DurableObject<WorldEnv> {
     const live = this.live.get(row.id);
     const online = !!this.socketFor(row.id);
     return {
-      id: row.id, look: JSON.parse(row.look) as Look, born: row.born,
+      id: row.id, name: row.name, look: JSON.parse(row.look) as Look, born: row.born,
       x: live?.x ?? row.x, z: live?.z ?? row.z, yaw: live?.yaw ?? row.yaw, g: online ? (live?.g ?? 0) : 0, online,
     };
   }

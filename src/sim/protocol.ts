@@ -4,7 +4,7 @@ import type { Needs } from './needs';
 import type { Look } from './people';
 
 /** Bumped when messages change in a way an older game can't follow. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 /** The test link plays in 'test', the release link in 'release': two separate worlds. */
 export const WORLDS = ['test', 'release'] as const;
@@ -20,6 +20,8 @@ export const LINK_MINUTES = 10;
 /** Your own person, as the server sends it. Times are the server's clock, in milliseconds. */
 export interface PersonState {
   id: string;
+  /** The name they were given when made (people made before names have none). */
+  name: string;
   look: Look;
   /** When they were made. */
   born: number;
@@ -39,6 +41,7 @@ export interface PersonState {
 /** Someone else in the world, as you see them. */
 export interface OtherPerson {
   id: string;
+  name: string;
   look: Look;
   born: number;
   x: number;
@@ -98,6 +101,7 @@ export type ErrorCode =
   | 'no-person'
   | 'already-alive'
   | 'bad-look'
+  | 'bad-name'
   | 'bad-code'
   | 'too-many'
   | 'old-game'

@@ -1,7 +1,8 @@
 // Everyone else in the world: where the server says they are, moved smoothly between its updates.
-// People who are away stand where they were left. Bodies are made as people come near enough to see.
+// People who are away stand where they were left. Bodies are made as people come near enough to see,
+// and names show over the heads of people near you.
 import * as THREE from 'three/webgpu';
-import { ageNow } from '../sim/people';
+import { NAME, ageNow } from '../sim/people';
 import type { Move, OtherPerson } from '../sim/protocol';
 import { feetHeight } from '../sim/walk';
 import { Person } from './people/person';
@@ -28,11 +29,15 @@ interface Other {
   z: number;
   yaw: number;
   speed: number;
+  /** Their name over their head, while it shows. */
+  tag: HTMLElement | null;
 }
 
 export class Others {
   readonly group = new THREE.Group();
   private people = new Map<string, Other>();
+  private nameLayer: HTMLElement | null = null;
+  private head = new THREE.Vector3();
 
   constructor(
     private shadows: boolean,
@@ -58,7 +63,7 @@ export class Others {
     }
     this.people.set(info.id, {
       info, samples: [{ t: this.now(), x: info.x, z: info.z, yaw: info.yaw, g: info.g }],
-      person: null, making: false, x: info.x, z: info.z, yaw: info.yaw, speed: 0,
+      person: null, making: false, x: info.x, z: info.z, yaw: info.yaw, speed: 0, tag: null,
     });
   }
 
@@ -75,7 +80,46 @@ export class Others {
     const o = this.people.get(id);
     if (!o) return;
     o.person?.dispose();
+    o.tag?.remove();
     this.people.delete(id);
+  }
+
+  /** Where names are shown: a layer over the world. */
+  setNameLayer(layer: HTMLElement | null): void {
+    this.nameLayer = layer;
+  }
+
+  /** Puts names over the heads of people near you (content/people.json, name). */
+  placeNames(camera: THREE.Camera, width: number, height: number, viewer: { x: number; z: number }): void {
+    camera.updateMatrixWorld();
+    const range = NAME.showWithin;
+    for (const o of this.people.values()) {
+      const near = Math.hypot(o.x - viewer.x, o.z - viewer.z);
+      const p = this.head;
+      let shown = !!(this.nameLayer && o.person && o.info.name && near <= range);
+      if (shown && o.person) {
+        p.set(o.x, feetHeight(o.x, o.z) + o.person.height + 0.2, o.z).applyMatrix4(camera.matrixWorldInverse);
+        // Only in front of the camera, and on the screen.
+        shown = p.z < -0.2 && Math.abs(p.applyMatrix4(camera.projectionMatrix).x) < 1.1 && Math.abs(p.y) < 1.1;
+      }
+      if (!shown) {
+        if (o.tag) o.tag.style.display = 'none';
+        continue;
+      }
+      if (!o.tag) {
+        o.tag = document.createElement('div');
+        o.tag.className = 'name-tag';
+        this.nameLayer!.appendChild(o.tag);
+      }
+      // Written as text, never as page code: names come from other players.
+      if (o.tag.textContent !== o.info.name) o.tag.textContent = o.info.name;
+      const x = (p.x * 0.5 + 0.5) * width;
+      const y = (-p.y * 0.5 + 0.5) * height;
+      o.tag.style.display = '';
+      o.tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      // Fades out over the last 2 metres.
+      o.tag.style.opacity = Math.min(1, Math.max(0, (range - near) / 2)).toFixed(2);
+    }
   }
 
   clear(): void {

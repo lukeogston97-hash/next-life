@@ -1,6 +1,11 @@
 {
   "_help": "What a new person can look like (docs/design/people.md). Heights are centimetres, weights come from a body mass index (kg per metre squared) range so they always suit the height. Hair styles name a hair model in public/assets/people (tools/people/build.py makes them). Colours are hex. Add, remove or reorder entries here; the creation screen follows this file and the server checks new people against it.",
   "sexes": ["male", "female"],
+  "name": {
+    "_help": "Every person is given a name when made: up to max characters, letters from any language, spaces, hyphens and apostrophes. Others see it above the person's head when within showWithin metres.",
+    "max": 20,
+    "showWithin": 10
+  },
   "age": { "min": 13, "max": 80, "default": 25 },
   "height": {
     "_help": "adult is the range from 18. teen13 is the range at 13, and it grows evenly into the adult range by 18.",

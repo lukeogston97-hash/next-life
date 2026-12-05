@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGE, EYES, HAIR, HAIR_COLOURS, SKINS, ageNow, checkLook, defaultLook, heightRange, randomEyes, settleLook, weightRange } from '../src/sim/people';
+import { AGE, EYES, HAIR, HAIR_COLOURS, NAME, SKINS, ageNow, checkLook, checkName, defaultLook, heightRange, randomEyes, settleLook, tidyName, weightRange } from '../src/sim/people';
 import { POND, WATER_LEVEL, heightAt, pondBarrier, pondReach, waterDepthAt } from '../src/sim/land';
 import { pickSpawn, worldSolids } from '../src/sim/spawn';
 import { mulberry32 } from '../src/sim/noise';
@@ -36,6 +36,20 @@ describe('people', () => {
     const seen = new Set(Array.from({ length: 400 }, () => randomEyes(rand)));
     expect([...seen].every((e) => EYES.some((x) => x.id === e))).toBe(true);
     expect(seen.size).toBeGreaterThan(3);
+  });
+
+  it('have names: letters from any language, spaces, hyphens and apostrophes', () => {
+    expect(checkName('Ada')).toBe('Ada');
+    expect(checkName("  Mary-Jane   O'Neil ")).toBe("Mary-Jane O'Neil");
+    expect(checkName('Zoë Ōta')).toBe('Zoë Ōta');
+    expect(checkName('李小龙')).toBe('李小龙');
+    expect(checkName('Bob<script>1')).toBe('Bobscript');
+    expect(checkName('x'.repeat(40))).toBe('x'.repeat(NAME.max));
+    expect(checkName('   ')).toBeNull();
+    expect(checkName('42')).toBeNull();
+    expect(checkName("-'-")).toBeNull();
+    expect(checkName(7)).toBeNull();
+    expect(tidyName(' Ann  ')).toBe('Ann ');
   });
 
   it('age in real time', () => {

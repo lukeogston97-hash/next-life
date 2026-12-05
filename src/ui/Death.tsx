@@ -10,6 +10,7 @@ export function Death(props: { person: PersonState; onNext: () => void }) {
   return (
     <div class="death" role="dialog" aria-modal="true" aria-labelledby="death-title">
       <div class="death-body">
+        {person.name && <p class="death-name">{person.name}</p>}
         <h2 id="death-title" class="death-title">
           {W.death.title}
         </h2>
