@@ -1,0 +1,368 @@
+// A person in the world: a realistic body shaped from their look, with hair, eyes, eyebrows, lashes and
+// hide coverings fitted to it, on a skeleton that walks and runs (docs/design/people.md).
+// Everything is fitted on this computer from the shared people data, so a look is all that travels.
+import * as THREE from 'three/webgpu';
+import { HAIR, HAIR_COLOURS, SKINS, type Look } from '../../sim/people';
+import { T } from '../tsl';
+import { loadPeople, peopleTexture, type PeopleData } from './assets';
+import { Motion, type MotionRig } from './motion';
+import { middle, shapeFor, type Shape } from './shape';
+
+const { float, mx_noise_float, step, uv } = T;
+
+type PartKey = string;
+const v3 = { x: 0, y: 0, z: 0 };
+
+/** The parts a look wears, in drawing order. */
+function partsFor(look: Look): PartKey[] {
+  const hair = HAIR.find((h) => h.id === look.hair)?.model ?? HAIR[0].model;
+  const parts = ['eyes', `brows-${look.sex}`, `lashes-${look.sex}`, `hair-${hair}`, 'hide-skirt'];
+  if (look.sex === 'female') parts.push('hide-chest');
+  return parts;
+}
+
+function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function hexToLinear(hex: string): THREE.Color {
+  return new THREE.Color().setStyle(hex, THREE.SRGBColorSpace);
+}
+
+/** Which skin texture suits a look: by the tone's family, age and sex. */
+function skinFile(look: Look, years: number): string {
+  const family = SKINS.find((s) => s.id === look.skin)?.base ?? 'light';
+  const band = years < 33 ? 'young' : years < 58 ? 'middleage' : 'old';
+  return `skin-${family}-${band}-${look.sex}.jpg`;
+}
+
+export interface PersonOptions {
+  /** Shadows cost a little: off for people far away (later) or on slow settings. */
+  shadows: boolean;
+}
+
+export class Person {
+  /** Placed in the world. rotation.y is which way they face: 0 is north (-Z). */
+  readonly root = new THREE.Group();
+  /** The model faces +Z, so it's turned round inside the root. */
+  private model = new THREE.Group();
+  private skeleton!: THREE.Skeleton;
+  private bones = new Map<string, THREE.Bone>();
+  private boneList: THREE.Bone[] = [];
+  private body!: THREE.SkinnedMesh;
+  private parts = new Map<PartKey, THREE.SkinnedMesh>();
+  private motion!: Motion;
+  private rig!: MotionRig;
+  private shape!: Shape;
+  look!: Look;
+  /** Body height and eye height, metres. */
+  height = 1.7;
+  eyeHeight = 1.6;
+  private years = 0;
+
+  private constructor(
+    private data: PeopleData,
+    private opts: PersonOptions,
+  ) {
+    this.root.name = 'person';
+    this.model.rotation.y = Math.PI;
+    this.root.add(this.model);
+  }
+
+  static async create(look: Look, opts: PersonOptions, years = look.age): Promise<Person> {
+    const data = await loadPeople();
+    const p = new Person(data, opts);
+    p.buildSkeleton();
+    await p.setLook(look, years);
+    return p;
+  }
+
+  /** Changes how they look (the creation screen does this as you choose). */
+  async setLook(look: Look, years = look.age): Promise<void> {
+    const old = this.look;
+    this.look = look;
+    this.years = years;
+    this.shape = shapeFor(this.data, look, years);
+    this.height = this.shape.height;
+    this.fitSkeleton();
+    this.fitBody();
+    const wanted = new Set(partsFor(look));
+    for (const [key, mesh] of this.parts) {
+      if (!wanted.has(key)) {
+        this.model.remove(mesh);
+        mesh.geometry.dispose();
+        this.parts.delete(key);
+      }
+    }
+    for (const key of wanted) this.fitPart(key);
+    this.eyeHeight = this.measureEyes();
+    await this.dress(look, old);
+  }
+
+  /** Moves them on: speed in metres a second. */
+  update(dt: number, speed: number): void {
+    this.motion.update(dt, speed);
+  }
+
+  dispose(): void {
+    this.root.removeFromParent();
+    this.body.geometry.dispose();
+    for (const m of this.parts.values()) m.geometry.dispose();
+    this.skeleton.dispose();
+  }
+
+  // ---------- Building ----------
+
+  private buildSkeleton(): void {
+    for (const def of this.data.bones) {
+      const bone = new THREE.Bone();
+      bone.name = def.name;
+      this.bones.set(def.name, bone);
+      this.boneList.push(bone);
+    }
+    this.data.bones.forEach((def, i) => {
+      const bone = this.boneList[i];
+      if (def.parent >= 0) this.boneList[def.parent].add(bone);
+      else this.model.add(bone);
+    });
+    this.skeleton = new THREE.Skeleton(this.boneList);
+  }
+
+  /** Places every bone at its joint for this body, standing straight (all turns undone). */
+  private fitSkeleton(): void {
+    const p = this.shape.points;
+    const heads = this.data.bones.map((b) => ({ ...middle(p, b.head, v3) }));
+    this.data.bones.forEach((def, i) => {
+      const bone = this.boneList[i];
+      const h = heads[i];
+      const parent = def.parent >= 0 ? heads[def.parent] : { x: 0, y: 0, z: 0 };
+      bone.position.set(h.x - parent.x, h.y - parent.y, h.z - parent.z);
+      bone.quaternion.identity();
+      bone.scale.set(1, 1, 1);
+    });
+    // How far each arm turns down from the model's arms-out pose to hang just clear of the body.
+    const lower = (side: 'l' | 'r') => {
+      const i = this.data.bones.findIndex((b) => b.name === `upperarm_${side}`);
+      const j = this.data.bones.findIndex((b) => b.name === `lowerarm_${side}`);
+      const dx = heads[j].x - heads[i].x;
+      const dy = heads[j].y - heads[i].y;
+      const out = Math.atan2(Math.abs(dx), -dy);
+      const clear = 0.1 + 0.12 * Math.max(0, this.look.weight / (this.look.height / 100) ** 2 - 24) / 14;
+      return (out - clear) * (side === 'l' ? -1 : 1);
+    };
+    const pelvis = this.bones.get('pelvis')!;
+    this.rig = { bones: this.bones, lowerLeft: lower('l'), lowerRight: lower('r'), height: this.height, pelvisRest: pelvis.position.clone() };
+    this.motion = new Motion(this.rig);
+    // Bind in the model's own space: every bone starts unturned at its joint.
+    heads.forEach((h, i) => this.skeleton.boneInverses[i].makeTranslation(-h.x, -h.y, -h.z));
+  }
+
+  private fitBody(): void {
+    const d = this.data.body;
+    const p = this.shape.points;
+    const n = d.count;
+    let mesh = this.body;
+    if (!mesh) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
+      geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(d.skinIndex), 4));
+      geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Float32Array.from(d.skinWeight, (w) => w / 255), 4));
+      geo.setIndex(new THREE.BufferAttribute(d.index, 1));
+      mesh = this.body = this.skinned(geo, new THREE.MeshStandardNodeMaterial({ roughness: 0.6, metalness: 0 }));
+      mesh.name = 'body';
+    }
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < n; i++) {
+      const k = d.base[i] * 3;
+      pos.setXYZ(i, p[k], p[k + 1], p[k + 2]);
+    }
+    pos.needsUpdate = true;
+    // Normals over the welded body, so texture seams don't show as creases.
+    const acc = new Float32Array(this.data.points * 3);
+    const idx = d.index;
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    for (let t = 0; t < idx.length; t += 3) {
+      const i0 = d.base[idx[t]] * 3;
+      const i1 = d.base[idx[t + 1]] * 3;
+      const i2 = d.base[idx[t + 2]] * 3;
+      a.set(p[i1] - p[i0], p[i1 + 1] - p[i0 + 1], p[i1 + 2] - p[i0 + 2]);
+      b.set(p[i2] - p[i0], p[i2 + 1] - p[i0 + 1], p[i2 + 2] - p[i0 + 2]);
+      c.crossVectors(a, b);
+      for (const i of [i0, i1, i2]) {
+        acc[i] += c.x;
+        acc[i + 1] += c.y;
+        acc[i + 2] += c.z;
+      }
+    }
+    const nrm = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
+    for (let i = 0; i < n; i++) {
+      const k = d.base[i] * 3;
+      a.set(acc[k], acc[k + 1], acc[k + 2]).normalize();
+      nrm.setXYZ(i, a.x, a.y, a.z);
+    }
+    nrm.needsUpdate = true;
+    this.bound(mesh);
+  }
+
+  /** Fits a part to the body: each point hangs off up to three body points, plus an offset sized to the body. */
+  private fitPart(key: PartKey): void {
+    const def = this.data.parts.get(key);
+    if (!def) return;
+    const p = this.shape.points;
+    const n = def.count;
+    let mesh = this.parts.get(key);
+    if (!mesh) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(def.uv, 2));
+      geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(def.skinIndex), 4));
+      geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Float32Array.from(def.skinWeight, (w) => w / 255), 4));
+      geo.setIndex(new THREE.BufferAttribute(def.index, 1));
+      mesh = this.skinned(geo, new THREE.MeshStandardNodeMaterial());
+      mesh.name = key;
+      mesh.castShadow = this.opts.shadows && def.material !== 'lashes' && def.material !== 'brows' && def.material !== 'eyes';
+      this.parts.set(key, mesh);
+    }
+    const sx = def.scale ? scaleOn(p, def.scale[0], 0) : 1;
+    const sy = def.scale ? scaleOn(p, def.scale[1], 1) : 1;
+    const sz = def.scale ? scaleOn(p, def.scale[2], 2) : 1;
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const { refs, weights, offsets } = def;
+    for (let i = 0; i < n; i++) {
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      for (let j = 0; j < 3; j++) {
+        const w = weights[i * 3 + j];
+        if (w === 0) continue;
+        const k = refs[i * 3 + j] * 3;
+        x += w * p[k];
+        y += w * p[k + 1];
+        z += w * p[k + 2];
+      }
+      pos.setXYZ(i, x + offsets[i * 3] * sx, y + offsets[i * 3 + 1] * sy, z + offsets[i * 3 + 2] * sz);
+    }
+    pos.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+    this.bound(mesh);
+  }
+
+  private skinned(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.SkinnedMesh {
+    const mesh = new THREE.SkinnedMesh(geo, mat);
+    mesh.castShadow = this.opts.shadows;
+    mesh.receiveShadow = true;
+    this.model.add(mesh);
+    mesh.bind(this.skeleton, new THREE.Matrix4());
+    return mesh;
+  }
+
+  /** A sphere round the whole person in any pose, for deciding whether they're on screen. */
+  private bound(mesh: THREE.SkinnedMesh): void {
+    mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, this.height * 0.5, 0), this.height * 0.75);
+    mesh.geometry.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1).multiplyScalar(this.height * 0.6), new THREE.Vector3(1, 1.7, 1).multiplyScalar(this.height * 0.6));
+  }
+
+  private measureEyes(): number {
+    const eyes = this.parts.get('eyes');
+    if (!eyes) return this.height * 0.93;
+    eyes.geometry.computeBoundingBox();
+    const box = eyes.geometry.boundingBox!;
+    const y = (box.min.y + box.max.y) / 2;
+    this.bound(eyes);
+    return y;
+  }
+
+  // ---------- Materials ----------
+
+  private async dress(look: Look, old: Look | undefined): Promise<void> {
+    const years = this.years;
+    const skinColour = hexToLinear(SKINS.find((s) => s.id === look.skin)?.colour ?? SKINS[0].colour);
+    const hairColour = hexToLinear(HAIR_COLOURS.find((c) => c.id === look.hairColour)?.colour ?? HAIR_COLOURS[0].colour);
+    const skin = skinFile(look, years);
+    const hairModel = HAIR.find((h) => h.id === look.hair)?.model ?? HAIR[0].model;
+    const [skinTex, hairTex, eyesTex, browsTex, lashesTex, hideTex, hideNormal] = await Promise.all([
+      peopleTexture(skin, true),
+      // Hair, brows and lashes are grey: kept as plain numbers (not sRGB) so the colour maths is simple.
+      peopleTexture(`hair-${hairModel}.png`, false),
+      peopleTexture(`eyes-${look.eyes}.jpg`, true),
+      peopleTexture(`brows-${look.sex}.png`, false),
+      peopleTexture(`lashes-${look.sex}.png`, false),
+      peopleTexture('hide.jpg', true, true),
+      peopleTexture('hide-normal.jpg', false, true),
+    ]);
+    if (this.look !== look) return; // changed again while loading
+    void old;
+
+    // Skin: the texture tinted from its own typical colour to the chosen tone.
+    const avg = this.data.skinTones[skin] ?? [0.8, 0.6, 0.5];
+    const tint = new THREE.Color(
+      skinColour.r / srgbToLinear(avg[0]),
+      skinColour.g / srgbToLinear(avg[1]),
+      skinColour.b / srgbToLinear(avg[2]),
+    );
+    const bodyMat = this.body.material as THREE.MeshStandardNodeMaterial;
+    bodyMat.map = skinTex;
+    bodyMat.color.copy(tint);
+    bodyMat.roughness = 0.58;
+    bodyMat.needsUpdate = true;
+
+    for (const [key, mesh] of this.parts) {
+      const def = this.data.parts.get(key)!;
+      const mat = mesh.material as THREE.MeshStandardNodeMaterial;
+      switch (def.material) {
+        case 'hair':
+          mat.map = hairTex;
+          // The hair texture's strands average 0.5 grey, so twice the colour gives the colour.
+          mat.color.copy(hairColour).multiplyScalar(2);
+          mat.alphaTest = 0.4;
+          mat.side = THREE.DoubleSide;
+          mat.roughness = 0.5;
+          break;
+        case 'brows':
+          mat.map = browsTex;
+          mat.color.copy(hairColour).lerp(new THREE.Color(0.02, 0.016, 0.012), 0.3);
+          mat.alphaTest = 0.3;
+          mat.roughness = 0.8;
+          break;
+        case 'lashes':
+          mat.map = lashesTex;
+          mat.color.setRGB(0.05, 0.04, 0.035);
+          mat.alphaTest = 0.35;
+          mat.side = THREE.DoubleSide;
+          break;
+        case 'eyes':
+          mat.map = eyesTex;
+          mat.roughness = 0.12;
+          break;
+        case 'hide': {
+          mat.map = hideTex;
+          mat.normalMap = hideNormal;
+          mat.roughness = 0.82;
+          mat.side = THREE.DoubleSide;
+          // A rough, uneven cut edge.
+          const u = uv().x;
+          const v = uv().y;
+          const jag = mx_noise_float(u.mul(7.0)).mul(0.07).add(mx_noise_float(u.mul(23.0)).mul(0.025));
+          mat.opacityNode =
+            def.hem === 'band'
+              ? step(float(0.035).add(jag), v).mul(step(v, float(0.965).sub(jag)))
+              : step(v, float(0.94).add(jag));
+          mat.alphaTest = 0.5;
+          break;
+        }
+      }
+      mat.needsUpdate = true;
+    }
+  }
+}
+
+/** How much bigger a part must be along one axis to fit this body: the gap between two body points now
+ *  over the gap the part was made for. */
+function scaleOn(p: Float32Array, [a, b, made]: [number, number, number], axis: number): number {
+  return Math.abs(p[a * 3 + axis] - p[b * 3 + axis]) / made;
+}
+

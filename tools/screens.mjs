@@ -1,11 +1,18 @@
-// Screenshots of the home screen in Chrome, at phone and computer sizes and at several times of day.
-// Usage: npm run screens [-- --only=desktop-1200] [-- --times=12:00,22:00] [-- --gl=webgpu] [-- --open=Settings] [-- --play=1]
+// Screenshots of the game in Chrome, at phone and computer sizes and at several times of day.
+// Usage: npm run screens [-- --only=desktop-1200] [-- --times=12:00,22:00] [-- --gl=webgpu] [-- --open=Settings]
+//   [-- --play=1]  also make a person, walk, and switch view (runs the server on this computer too)
+//   [-- --extra=lineup=1]  adds something to the address
 // The game draws with WebGL 2 unless ?gl=webgpu. Headless Chrome here can't show a WebGPU canvas in screenshots.
 // Saves to tools/out/ and prints any page errors. Uses the Chrome on this computer (CHROME=path to change it).
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import { mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const W = JSON.parse(readFileSync(new URL('../content/words.json', import.meta.url)));
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.join('=') || '1']; }));
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
@@ -16,6 +23,18 @@ const sizes = [
   { name: 'phone', width: 390, height: 844, scale: 2, quality: 'medium', mobile: true },
 ];
 const times = (args.times || '12:00,18:40,19:25,23:00').split(',');
+
+// Playing needs the game's server: run it on this computer, starting empty each time.
+let gameServer = null;
+const serverState = mkdtempSync(join(tmpdir(), 'nl-screens-'));
+if (args.play) {
+  // Its own process group, so stopping it stops wrangler's helpers too.
+  gameServer = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--ip', '127.0.0.1', '--var', 'DEV:1', '--persist-to', serverState, '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (await fetch('http://127.0.0.1:8787/').then((r) => r.ok, () => false)) break;
+  }
+}
 
 const server = await createServer({ server: { port: 5199, strictPort: false }, logLevel: 'error' });
 await server.listen();
@@ -52,10 +71,17 @@ for (const size of sizes) {
     const status = await page.evaluate(() => window.__nl);
     await page.screenshot({ path: `tools/out/${name}.png` });
     if (args.play) {
-      // Into the world: walk forward for a moment, then switch to third person.
+      // A new player: Play opens the creation screen. Make a woman, then walk forward and switch view.
+      await page.getByRole('button', { name: W.home.play }).click();
+      await page.waitForSelector('.create-panel', { timeout: 60_000 });
+      await page.getByRole('button', { name: W.create.female, exact: true }).click();
+      await page.waitForTimeout(3500);
+      await page.screenshot({ path: `tools/out/${name}-create.png` });
+      await page.getByRole('button', { name: W.create.begin }).click();
+      await page.waitForFunction(() => window.__nl.screen === 'play', null, { timeout: 60_000 });
+      await page.waitForTimeout(2500);
       const before = await page.evaluate(() => window.__nl.where());
-      await page.getByRole('button', { name: 'Play' }).click();
-      await page.waitForTimeout(800);
+      await page.screenshot({ path: `tools/out/${name}-play.png` });
       if (size.mobile) {
         await page.evaluate(async () => {
           const el = document.querySelector('.play-surface');
@@ -71,10 +97,10 @@ for (const size of sizes) {
         await page.keyboard.up('KeyW');
       }
       const after = await page.evaluate(() => window.__nl.where());
-      await page.screenshot({ path: `tools/out/${name}-first.png` });
-      await page.getByRole('button', { name: 'Switch view' }).click();
-      await page.waitForTimeout(1200);
       await page.screenshot({ path: `tools/out/${name}-third.png` });
+      await page.getByRole('button', { name: W.play.switchView }).click();
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: `tools/out/${name}-first.png` });
       // Headless Chrome draws only a few frames a second here, so check the direction, not the distance.
       const [fx, fz] = [-Math.sin(before.yaw), -Math.cos(before.yaw)];
       const [dx, dz] = [after.x - before.x, after.z - before.z];
@@ -82,7 +108,7 @@ for (const size of sizes) {
       const aside = Math.abs(dx * fz - dz * fx);
       console.log(`  play: from ${JSON.stringify(before)} to ${JSON.stringify(after)}, ${ahead.toFixed(2)} m forward`);
       if (!(ahead > 0.05) || aside > ahead * 0.5) errors.push('pressing forward did not walk you forward');
-      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('button', { name: W.play.menu }).click();
       await page.waitForTimeout(500);
       const home = await page.evaluate(() => window.__nl.where());
       if (home.mode !== 'home') errors.push('Menu did not go back to the home screen');
@@ -100,4 +126,13 @@ for (const size of sizes) {
 }
 await browser.close();
 await server.close();
+if (gameServer) {
+  try {
+    process.kill(-gameServer.pid, 'SIGTERM');
+  } catch {
+    // already gone
+  }
+  await new Promise((r) => setTimeout(r, 800));
+}
+rmSync(serverState, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

@@ -15,7 +15,12 @@ const bar = document.getElementById('boot-bar')!;
 const problem = document.getElementById('boot-problem')!;
 
 // For the checks in tools/screens.mjs.
-const status = { ready: false, backend: '', errors: [] as string[], where: (): unknown => null };
+const status: Record<string, unknown> & { ready: boolean; backend: string; errors: string[]; where: () => unknown } = {
+  ready: false,
+  backend: '',
+  errors: [],
+  where: () => null,
+};
 (window as unknown as { __nl: typeof status }).__nl = status;
 window.addEventListener('error', (e) => status.errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => status.errors.push(String(e.reason)));
@@ -51,9 +56,13 @@ async function start() {
     });
     status.backend = view.backend;
     status.where = () => view.where();
+    status.others = () => view.others.count;
     await ready;
     status.ready = true;
-    render(h(App, { versionLabel, quality: choice, onQuality: changeQuality, world: view }), document.getElementById('ui')!);
+    render(
+      h(App, { versionLabel, quality: choice, onQuality: changeQuality, world: view, report: (s: Record<string, unknown>) => Object.assign(status, s) }),
+      document.getElementById('ui')!,
+    );
     boot.classList.add('is-done');
   } catch (err) {
     status.errors.push(String(err));

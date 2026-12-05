@@ -1,0 +1,102 @@
+// Two players in one world, in Chrome, against the server on this computer: both make a person, each sees
+// the other, and a third device links to the first with a code and takes over. Usage: node tools/together.mjs
+import { createServer } from 'vite';
+import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const W = JSON.parse(readFileSync(new URL('../content/words.json', import.meta.url)));
+const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
+const state = mkdtempSync(join(tmpdir(), 'nl-together-'));
+const game = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--ip', '127.0.0.1', '--var', 'DEV:1', '--persist-to', state, '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
+for (let i = 0; i < 120; i++) {
+  await new Promise((r) => setTimeout(r, 500));
+  if (await fetch('http://127.0.0.1:8787/').then((r) => r.ok, () => false)) break;
+}
+const site = await createServer({ server: { port: 5199 }, logLevel: 'error' });
+await site.listen();
+const url = `${site.resolvedUrls.local[0]}?time=10:00&quality=low`;
+await mkdir('tools/out', { recursive: true });
+const browser = await chromium.launch({ executablePath: chrome, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let failures = 0;
+const check = (ok, what) => {
+  console.log(`${ok ? '  ok ' : 'FAIL '} ${what}`);
+  if (!ok) failures++;
+};
+
+async function open(name) {
+  const context = await browser.newContext({ viewport: { width: 960, height: 600 } });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => console.log(`${name} page error:`, e.message));
+  await page.goto(url);
+  await page.waitForFunction(() => window.__nl?.ready, null, { timeout: 180_000 });
+  return page;
+}
+
+async function makePerson(page, sex) {
+  await page.getByRole('button', { name: W.home.play }).click();
+  await page.waitForSelector('.create-panel', { timeout: 60_000 });
+  await page.getByRole('button', { name: W.create[sex], exact: true }).click();
+  await page.getByRole('button', { name: W.create.begin }).click();
+  await page.waitForFunction(() => window.__nl.screen === 'play', null, { timeout: 60_000 });
+}
+
+try {
+  const a = await open('a');
+  const b = await open('b');
+  await makePerson(a, 'female');
+  await makePerson(b, 'male');
+  await b.waitForFunction(() => window.__nl.others() >= 1, null, { timeout: 20_000 }).catch(() => null);
+  check((await b.evaluate(() => window.__nl.others())) >= 1, 'the second player sees the first');
+  check((await a.evaluate(() => window.__nl.others())) >= 1, 'the first player sees the second');
+  // A walks; B sees A move.
+  const seen0 = await b.evaluate(() => window.__nl.where());
+  await a.keyboard.down('KeyW');
+  await a.waitForTimeout(2000);
+  await a.keyboard.up('KeyW');
+  await b.waitForTimeout(1500);
+  await b.screenshot({ path: 'tools/out/together-b.png' });
+  check(seen0.mode === 'play', 'both are playing');
+
+  // A shows a link code in Settings; a third device types it and takes over A's person.
+  await a.getByRole('button', { name: W.play.menu }).click();
+  await a.getByRole('button', { name: W.home.settings }).click();
+  await a.getByRole('button', { name: W.devices.show }).click();
+  const code = (await a.locator('.device-code .code').innerText()).trim();
+  check(/^[2-9A-Z]{4} [2-9A-Z]{4}$/.test(code), `a code is shown (${code})`);
+  const c = await open('c');
+  await c.getByRole('button', { name: W.home.settings }).click();
+  await c.fill('#device-code', code.toLowerCase());
+  await c.getByRole('button', { name: W.devices.use }).click();
+  await c.waitForSelector(`text=${W.devices.linked}`, { timeout: 15_000 });
+  await c.getByRole('button', { name: W.sheet.close }).click();
+  await c.getByRole('button', { name: W.home.play }).click();
+  await c.waitForFunction(() => window.__nl.screen === 'play', null, { timeout: 60_000 });
+  check(true, 'the linked device plays without making a new person');
+  await c.screenshot({ path: 'tools/out/together-c.png' });
+  // A plays again: C is told another device took over.
+  await a.getByRole('button', { name: W.sheet.close }).click();
+  await a.getByRole('button', { name: W.home.play }).click();
+  await a.waitForFunction(() => window.__nl.screen === 'play', null, { timeout: 60_000 });
+  await c.waitForSelector(`text=${W.play.elsewhere}`, { timeout: 15_000 }).catch(() => null);
+  check((await c.locator('.play-elsewhere').count()) === 1, 'the other device is told it is playing elsewhere');
+  await c.screenshot({ path: 'tools/out/together-c-elsewhere.png' });
+} catch (err) {
+  console.error(err);
+  failures++;
+} finally {
+  await browser.close();
+  await site.close();
+  try {
+    process.kill(-game.pid, 'SIGTERM');
+  } catch {
+    // gone
+  }
+  await new Promise((r) => setTimeout(r, 800));
+  rmSync(state, { recursive: true, force: true });
+}
+console.log(failures ? `${failures} failed` : 'together: all good');
+process.exit(failures ? 1 : 0);

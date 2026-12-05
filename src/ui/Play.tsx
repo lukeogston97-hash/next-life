@@ -1,11 +1,25 @@
-// The playable test's screen: just the world, a button to switch view and Menu to go back home.
+// Playing: just the world, your needs top left, a button to switch view and Menu top right.
 // The controls themselves are in src/ui/controls.ts.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Needs as NeedValues } from '../sim/needs';
 import type { WorldView } from '../world/view';
 import type { View } from '../world/player';
 import { attachControls } from './controls';
+import { Needs } from './Needs';
+import { W } from './words';
 
-export function Play(props: { world: WorldView; onMenu: () => void }) {
+export interface PlayProps {
+  world: WorldView;
+  onMenu: () => void;
+  readNeeds: () => NeedValues | null;
+  /** Lost the connection and trying again. */
+  reconnecting: boolean;
+  /** Another device took over this person. */
+  elsewhere: boolean;
+  onPlayHere: () => void;
+}
+
+export function Play(props: PlayProps) {
   const surface = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
@@ -14,23 +28,38 @@ export function Play(props: { world: WorldView; onMenu: () => void }) {
   const toggle = () => setView(props.world.toggleView());
 
   useEffect(() => {
+    if (props.elsewhere) return;
     const stop = attachControls(surface.current!, props.world.input, { base: base.current!, knob: knob.current! }, toggle);
     return stop;
-  }, []);
+  }, [props.elsewhere]);
 
   return (
     <div class="play">
       <div class="play-surface" ref={surface} />
       <div class="joy-base" ref={base} aria-hidden="true" />
       <div class="joy-knob" ref={knob} aria-hidden="true" />
+      <Needs read={props.readNeeds} />
       <div class="play-top">
-        <button type="button" class="play-view" onClick={toggle} aria-label="Switch view" title="Switch view (V)">
+        <button type="button" class="play-view" onClick={toggle} aria-label={W.play.switchView} title={W.play.switchViewKey}>
           {view === 'first' ? <PersonIcon /> : <EyeIcon />}
         </button>
         <button type="button" class="play-menu" onClick={props.onMenu}>
-          Menu
+          {W.play.menu}
         </button>
       </div>
+      {props.reconnecting && !props.elsewhere && (
+        <p class="play-status" role="status">
+          {W.play.reconnecting}
+        </p>
+      )}
+      {props.elsewhere && (
+        <div class="play-elsewhere" role="dialog" aria-modal="true">
+          <p>{W.play.elsewhere}</p>
+          <button type="button" class="action" onClick={props.onPlayHere}>
+            {W.play.playHere}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

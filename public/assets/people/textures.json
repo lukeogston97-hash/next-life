@@ -1,0 +1,94 @@
+{
+ "skinTones": {
+  "skin-light-young-female.jpg": [
+   0.8199,
+   0.6427,
+   0.5326
+  ],
+  "skin-light-young-male.jpg": [
+   0.8969,
+   0.6905,
+   0.5642
+  ],
+  "skin-light-middleage-female.jpg": [
+   0.8311,
+   0.6612,
+   0.5481
+  ],
+  "skin-light-middleage-male.jpg": [
+   0.8361,
+   0.6638,
+   0.5489
+  ],
+  "skin-light-old-female.jpg": [
+   0.8631,
+   0.7171,
+   0.6195
+  ],
+  "skin-light-old-male.jpg": [
+   0.9212,
+   0.744,
+   0.6014
+  ],
+  "skin-medium-young-female.jpg": [
+   0.8229,
+   0.6404,
+   0.5091
+  ],
+  "skin-medium-young-male.jpg": [
+   0.8103,
+   0.6467,
+   0.543
+  ],
+  "skin-medium-middleage-female.jpg": [
+   0.8502,
+   0.6856,
+   0.5635
+  ],
+  "skin-medium-middleage-male.jpg": [
+   0.851,
+   0.6817,
+   0.565
+  ],
+  "skin-medium-old-female.jpg": [
+   0.8023,
+   0.5899,
+   0.449
+  ],
+  "skin-medium-old-male.jpg": [
+   0.7825,
+   0.5417,
+   0.3965
+  ],
+  "skin-dark-young-female.jpg": [
+   0.4119,
+   0.2343,
+   0.1695
+  ],
+  "skin-dark-young-male.jpg": [
+   0.3605,
+   0.2288,
+   0.162
+  ],
+  "skin-dark-middleage-female.jpg": [
+   0.4184,
+   0.2351,
+   0.1678
+  ],
+  "skin-dark-middleage-male.jpg": [
+   0.3987,
+   0.2463,
+   0.1693
+  ],
+  "skin-dark-old-female.jpg": [
+   0.4072,
+   0.1777,
+   0.1041
+  ],
+  "skin-dark-old-male.jpg": [
+   0.4267,
+   0.2413,
+   0.1474
+  ]
+ }
+}

@@ -1,0 +1,4 @@
+{
+  "_help": "Where the game's server is (server/, deployed by Cloudflare from main). On this computer the game uses npm run server instead (port 8787), or ?server=<address> to choose.",
+  "url": "https://next-life.misty-glade-6e8e.workers.dev"
+}

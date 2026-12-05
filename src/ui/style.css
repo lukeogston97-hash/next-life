@@ -476,3 +476,369 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Shared bits ---------- */
+
+/* The main thing to do on a screen: a thin outlined pill that fills in when pointed at. */
+.action {
+  padding: 0.72rem 1.7rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 560;
+  color: var(--ink);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.action:hover,
+.action:focus-visible {
+  background: var(--ink);
+  color: rgb(var(--shade));
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link-button {
+  padding: 0.4rem 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.link-button:hover { color: var(--ink); }
+
+.menu-item.is-busy .menu-button { opacity: 0.55; }
+
+.home-problem {
+  grid-area: menu;
+  align-self: end;
+  margin: 0 0 4.2rem;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+/* ---------- Needs ---------- */
+
+.needs {
+  position: absolute;
+  top: max(var(--pad), env(safe-area-inset-top));
+  left: max(var(--pad), env(safe-area-inset-left));
+  display: flex;
+  gap: 0.45rem;
+  pointer-events: auto;
+}
+
+.need svg { display: block; }
+
+.need-track {
+  fill: rgb(var(--shade) / 0.3);
+  stroke: rgb(241 241 236 / 0.26);
+  stroke-width: 1.6;
+}
+
+.need-fill {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s ease;
+}
+
+.need-icon {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+}
+
+.need.is-low .need-fill,
+.need.is-low .need-icon { stroke: #f0896c; }
+
+.play-status {
+  position: absolute;
+  left: 50%;
+  top: max(var(--pad), env(safe-area-inset-top));
+  transform: translateX(-50%);
+  margin: 0.55rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.5);
+  animation: fade 0.6s ease-out both;
+}
+
+.play-elsewhere {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  background: rgb(var(--shade) / 0.62);
+  animation: fade 0.4s ease-out both;
+}
+
+.play-elsewhere p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+/* ---------- Making a person ---------- */
+
+.create {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  animation: fade 0.5s ease-out both;
+}
+
+.create-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.create-stage:active { cursor: grabbing; }
+
+.create-panel {
+  position: relative;
+  width: min(25rem, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  padding-top: max(var(--pad), env(safe-area-inset-top));
+  padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+  padding-right: max(var(--pad), env(safe-area-inset-right));
+  background: linear-gradient(to left, rgb(var(--shade) / 0.8), rgb(var(--shade) / 0.62) 72%, rgb(var(--shade) / 0));
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.35);
+}
+
+.create-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.35rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.create-body::-webkit-scrollbar { display: none; }
+
+.create-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.create-row > .slider,
+.create-row > .choices,
+.create-row > .swatches { grid-column: 1 / -1; }
+
+.create-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.create-value {
+  font-size: 0.9rem;
+  font-weight: 450;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.create-sex { padding-bottom: 0.2rem; }
+
+.create-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.create-problem {
+  margin: 0 0 0.9rem;
+  font-size: 0.9rem;
+}
+
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.5rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 1px;
+  background: linear-gradient(to right, var(--ink) var(--fill, 50%), var(--line) var(--fill, 50%));
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.slider::-moz-range-track { height: 1px; background: var(--line); }
+.slider::-moz-range-progress { height: 1px; background: var(--ink); }
+.slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--ink); }
+.slider:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+@media (pointer: coarse) {
+  .slider::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -9.5px; }
+  .slider::-moz-range-thumb { width: 20px; height: 20px; }
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.2rem 0 0.1rem 0.15rem;
+}
+
+.swatch {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  transition: transform 0.2s ease;
+}
+
+.swatch:hover { transform: scale(1.08); }
+.swatch.is-on { outline: 1px solid var(--ink); outline-offset: 3px; }
+
+/* Phones held upright: the person at the top, the choices in the lower half. */
+@media (max-width: 719px), (orientation: portrait) and (max-width: 1024px) {
+  .create { align-items: flex-end; }
+  .create-panel {
+    width: 100%;
+    height: auto;
+    max-height: 54%;
+    padding-top: 1.6rem;
+    background: linear-gradient(to top, rgb(var(--shade) / 0.86), rgb(var(--shade) / 0.7) 78%, rgb(var(--shade) / 0));
+  }
+  .create-body {
+    justify-content: flex-start;
+    gap: 0.85rem;
+  }
+  .create-actions { padding-top: 0.9rem; }
+  .choices { gap: 1.3rem; }
+}
+
+/* ---------- The end of a life ---------- */
+
+.death {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pad);
+  background: rgb(var(--shade) / 0.74);
+  animation: arrive 2.4s ease-out both;
+}
+
+.death-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.6rem;
+}
+
+.death-title {
+  margin: 0 0 0.6rem;
+  font-weight: 250;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  letter-spacing: -0.01em;
+}
+
+.death-line {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.death-line.is-soft { color: var(--ink-soft); }
+.death .action { margin-top: 1.8rem; }
+
+/* ---------- Devices (in Settings) ---------- */
+
+.settings + .devices { margin-top: 2.2rem; }
+
+.devices > .choice { align-self: flex-start; }
+
+.device-code .code {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 2rem;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+}
+
+.device-enter {
+  margin-top: 1.4rem;
+}
+
+.device-enter label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.device-row {
+  display: flex;
+  gap: 1.2rem;
+  align-items: baseline;
+}
+
+.text-input {
+  width: 10rem;
+  padding: 0.45rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.text-input:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.setting-help {
+  margin: 0.55rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.setting-note {
+  margin: 1rem 0 0;
+  font-size: 0.92rem;
+}

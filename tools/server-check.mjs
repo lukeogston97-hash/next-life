@@ -19,9 +19,11 @@ function check(ok, what) {
 }
 
 async function start() {
+  // Its own process group, so stopping it stops wrangler's helpers too.
   server = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', 'DEV:1', '--persist-to', state, '--show-interactive-dev-session=false'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+    detached: true,
   });
   let log = '';
   server.stdout.on('data', (d) => (log += d));
@@ -42,8 +44,13 @@ async function start() {
 async function stop() {
   if (!server) return;
   const done = new Promise((r) => server.once('exit', r));
-  server.kill('SIGINT');
+  try {
+    process.kill(-server.pid, 'SIGTERM');
+  } catch {
+    // already gone
+  }
   await Promise.race([done, new Promise((r) => setTimeout(r, 5000))]);
+  await new Promise((r) => setTimeout(r, 800));
   server = null;
 }
 
