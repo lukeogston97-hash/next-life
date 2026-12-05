@@ -387,7 +387,8 @@ def write_textures(assets, out):
             lum = a[..., :3] @ [0.2126, 0.7152, 0.0722]
             Image.fromarray(np.dstack([np.clip(lum * 1.4, 0, 1) * 255, a[..., 3] * 255]).astype(np.uint8), 'LA').save(os.path.join(out, f'{kind}-{sex}.png'), optimize=True)
     for c in EYE_COLOURS:
-        Image.open(os.path.join(tex, f'eyes_{c}.png')).convert('RGB').resize((256, 256), Image.LANCZOS).save(os.path.join(out, f'eyes-{c}.jpg'), quality=88)
+        # Kept with transparency: the clear front of the eye (the cornea) maps to a see-through spot.
+        Image.open(os.path.join(tex, f'eyes_{c}.png')).convert('RGBA').resize((256, 256), Image.LANCZOS).save(os.path.join(out, f'eyes-{c}.png'), optimize=True)
     make_hide(out)
     json.dump({'skinTones': families}, open(os.path.join(out, 'textures.json'), 'w'), indent=1)
     print('textures written')

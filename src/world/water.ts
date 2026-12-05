@@ -52,14 +52,15 @@ export function makeWater(land: THREE.DataTexture, sky: SkyUniforms, lighting: S
   // Ripples: slopes from two layers of moving noise.
   const ripple = Fn(() => {
     const e = float(0.06);
+    // Small wind ripples on still water: two fine layers drifting different ways.
     const h = (p: any) =>
-      mx_noise_float(p.mul(0.9).add(vec2(time.mul(0.11), time.mul(0.07))))
-        .mul(0.6)
-        .add(mx_noise_float(p.mul(2.7).sub(vec2(time.mul(0.19), time.mul(-0.13)))).mul(0.25));
+      mx_noise_float(p.mul(1.8).add(vec2(time.mul(0.16), time.mul(0.09))))
+        .mul(0.5)
+        .add(mx_noise_float(p.mul(4.6).sub(vec2(time.mul(0.23), time.mul(-0.17)))).mul(0.22));
     const h0 = h(xz);
     const dx = h(xz.add(vec2(e, 0))).sub(h0).div(e);
     const dz = h(xz.add(vec2(0, e))).sub(h0).div(e);
-    return normalize(vec3(dx.mul(-0.022), 1.0, dz.mul(-0.022)));
+    return normalize(vec3(dx.mul(-0.011), 1.0, dz.mul(-0.011)));
   })();
 
   const view = normalize(cameraPosition.sub(positionWorld));
@@ -71,16 +72,16 @@ export function makeWater(land: THREE.DataTexture, sky: SkyUniforms, lighting: S
   const skyColour = mix(horizon, lighting.zenith, smoothstep(0.12, 0.75, r.y));
   // The trees round the clearing stand about 20 degrees above the water: crowns of uneven height.
   const around = vec2(r.x, r.z).normalize();
-  const crowns = mx_noise_float(around.mul(9.0)).mul(0.06).add(mx_noise_float(around.mul(23.0)).mul(0.025));
+  const crowns = mx_noise_float(around.mul(9.0)).mul(0.04).add(mx_noise_float(around.mul(23.0)).mul(0.015));
   // Leaves in sun and shade, as bright as the trees themselves look, with a little haze.
   const treeLit = vec3(0.045, 0.055, 0.035).mul(sky.sunLight.mul(0.3).add(lighting.ambient.mul(0.6)));
   const treeLine = mix(treeLit, horizon, 0.04);
-  const reflected = mix(treeLine, skyColour, smoothstep(0.3, 0.37, r.y.sub(crowns)));
+  const reflected = mix(treeLine, skyColour, smoothstep(0.24, 0.44, r.y.sub(crowns)));
   const glint = pow(max(dot(r, normalize(sky.sunDir)), 0.0), 420.0).mul(sky.sunLight).mul(1.6);
 
   // The water itself: clear and muddy where it's shallow, dark green-brown where it's deep.
   const murk = float(1).sub(exp(depth.mul(-2.2)));
-  const body = mix(vec3(0.13, 0.115, 0.075), vec3(0.018, 0.028, 0.024), murk);
+  const body = mix(vec3(0.15, 0.13, 0.085), vec3(0.03, 0.045, 0.036), murk);
   mat.colorNode = body.mul(float(1).sub(fresnel));
   mat.emissiveNode = reflected.mul(fresnel).add(glint);
   mat.opacityNode = mix(smoothstep(0.0, 0.5, depth).mul(0.85), float(1), fresnel).mul(smoothstep(0.0, 0.04, depth));

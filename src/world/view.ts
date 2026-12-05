@@ -20,7 +20,7 @@ import { Person } from './people/person';
 import { loadPeople } from './people/assets';
 import { Others } from './others';
 import { ageNow, defaultLook, type Look } from '../sim/people';
-import { heightAt } from '../sim/land';
+import { WATER_LEVEL, heightAt } from '../sim/land';
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
 
@@ -166,6 +166,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   // For checking people: ?lineup=1 stands a row of different people in front of the camera (move: two walk).
   const lineup: { person: Person; speed: number }[] = [];
   const lineupMode = new URLSearchParams(location.search).get('lineup');
+  const lookAtPond = new URLSearchParams(location.search).get('look') === 'pond';
   if (lineupMode) {
     const looks: [Look, number][] = [
       [{ ...defaultLook('female'), age: 24, hair: 'long', hairColour: 'brown', skin: 'skin-2' }, 0],
@@ -196,7 +197,22 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     const h = host.clientHeight || window.innerHeight;
     if (mode === 'play') player.placeCamera(camera, w / h);
     else if (mode === 'create') stageCamera(camera, w / h, preview?.height ?? 1.7);
-    else if (lineup.length) {
+    else if (lookAtPond) {
+      // ?look=pond: standing at the water's edge, for checking the pond.
+      camera.fov = 55;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      camera.position.set(-3.5, heightAt(-3.5, 9.8) + 1.65, 9.8);
+      camera.lookAt(1.5, WATER_LEVEL + 0.4, -2);
+    }
+    else if (lineup.length && lineupMode === 'faces') {
+      // ?lineup=faces: close to the first three faces.
+      camera.fov = 30;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      camera.position.set(-8.1, heightAt(-8.1, 13.5) + 1.62, 15.4);
+      camera.lookAt(-8.1, heightAt(-8.1, 13.5) + 1.5, 13.5);
+    } else if (lineup.length) {
       camera.fov = 40;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();

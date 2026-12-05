@@ -323,7 +323,7 @@ export class Person {
       peopleTexture(skin, true),
       // Hair, brows and lashes are grey: kept as plain numbers (not sRGB) so the colour maths is simple.
       peopleTexture(`hair-${hairModel}.png`, false),
-      peopleTexture(`eyes-${look.eyes}.jpg`, true),
+      peopleTexture(`eyes-${look.eyes}.png`, true),
       peopleTexture(`brows-${look.sex}.png`, false),
       peopleTexture(`lashes-${look.sex}.png`, false),
       peopleTexture('hide.jpg', true, true),
@@ -359,7 +359,7 @@ export class Person {
           // Softer strand edges where the screen is multisampled (ignored where it isn't).
           mat.alphaToCoverage = true;
           mat.side = THREE.DoubleSide;
-          mat.roughness = 0.5;
+          mat.roughness = 0.62;
           break;
         case 'brows':
           mat.map = browsTex;
@@ -375,6 +375,8 @@ export class Person {
           break;
         case 'eyes':
           mat.map = eyesTex;
+          // The cornea is see-through in the texture: let it go, so the iris shows.
+          mat.alphaTest = 0.5;
           mat.roughness = 0.12;
           break;
         case 'hide': {
