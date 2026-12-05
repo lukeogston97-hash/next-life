@@ -17,7 +17,7 @@ Luke's realistic online survival game, and a social experiment: one shared world
 - Never handle Luke's passwords or keys.
 
 ## How to work
-- Small steps, a couple of things at a time. Test first: push to `main` and Luke tries the test copy at /test/ on the Pages site. Release only when Luke says ("release", "publish"): `npm run release` (builds into release/), commit, push. Links and details: docs/working.md.
+- Small steps, a couple of things at a time. Test first: push to `main` and Luke tries the test link, https://next-life.pages.dev/test/ (never give it to players). Release only when Luke says ("release", "publish"): `npm run release` (builds into release/), commit, push; the release link is https://next-life.pages.dev. Details: docs/working.md.
 - Versions are Major.Minor.Patch in content/version.json. A test build only bumps "build"; patch goes up once per release; minor only when Luke says; 1.0.0 is the full game.
 - What's new is content/whats-new.json: one entry per version, lines in "added" (+), "improved" (~) and "fixed" (−). The checks enforce the format.
 - `npm run check` (types and tests) before every push. Cloudflare runs `npm run build`, which runs the checks first, so a failing check stops the deploy.
