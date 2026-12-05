@@ -19,22 +19,24 @@ const WALK = {
   /** The speed the rest is for (metres a second): slower steps are shorter, faster ones longer. */
   speed: 1.4,
   /** Ground covered in a cycle: two steps. */
-  stride: 1.5,
+  stride: 1.42,
   /** Share of the cycle each foot is down. */
   down: 0.62,
   /** Where a foot lands: this share of its time down ahead of the hips. */
   ahead: 0.37,
   /** How high a foot lifts mid-step, and where it's highest (1 is mid-step, less is earlier). */
-  lift: 0.05,
+  lift: 0.06,
   liftPeak: 0.6,
   /** Toes up as the heel lands; heel up as the foot pushes off, rolling over the ball of the foot
    *  (as far as ballRoll) and then the toe tips. */
   heel: 0.24,
   toe: 1.15,
   ballRoll: 0.8,
-  /** Shares of the time down: when the foot is flat, and when the heel starts to lift. */
+  /** Shares of the time down: when the foot is flat, when the heel starts to lift, and when the foot
+   *  stops holding the body up as it pushes off. */
   flatBy: 0.16,
   heelUp: 0.58,
+  unload: 0.8,
   /** How straight a leg is as it lands; how much it gives as it takes the weight, and through its time down. */
   reach: 0.997,
   load: 0.012,
@@ -48,6 +50,8 @@ const WALK = {
   /** The body's forward lean, and how much lower the hips ride. */
   lean: 0.035,
   crouch: 0,
+  /** How much of the rise and fall the legs allow the hips use (less looks springier but more crouched). */
+  bob: 0.9,
   /** Arms: swing, elbow bend, and extra elbow bend as an arm swings forward. */
   arm: 0.3,
   elbow: 0.2,
@@ -57,7 +61,7 @@ const RUN: typeof WALK = {
   speed: 3.6,
   stride: 2.6,
   down: 0.36,
-  ahead: 0.42,
+  ahead: 0.3,
   lift: 0.3,
   liftPeak: 0.66,
   heel: 0.08,
@@ -65,15 +69,17 @@ const RUN: typeof WALK = {
   ballRoll: 0.7,
   flatBy: 0.12,
   heelUp: 0.4,
+  unload: 0.82,
   reach: 0.985,
   load: 0,
-  give: 0.06,
+  give: 0.05,
   width: 0.45,
   sway: 0.01,
   roll: 0.03,
   turn: 0.13,
   lean: 0.17,
   crouch: 0.03,
+  bob: 0.55,
   arm: 0.5,
   elbow: 1.2,
   elbowSwing: 0.1,
@@ -206,28 +212,18 @@ export class Motion {
     const t = this.time;
     world.clear();
 
-    // Hips: over the foot that's down, dipping on the other side, turning with the leg that's forward.
-    const sway = mix('sway') * size * Math.sin(TAU * p) * m + 0.006 * Math.sin((TAU * t) / 6.5) * (1 - m);
-    const roll = mix('roll') * Math.sin(TAU * p) * m;
-    const turn = -mix('turn') * Math.cos(TAU * p) * m;
-    const lean = mix('lean') * m;
-    const pelvisTurn = rot(Y, turn, Z, roll);
-    pelvisTurn.multiply(q2.setFromAxisAngle(X, lean * 0.35));
+    // Hips and feet for now: the hips over the foot that's down, dipping on the other side, turning with
+    // the leg that's forward; each foot's place; and the highest the hips can be with the feet there.
+    const now = this.hipsAt(p, t, stride, m, mix, size, ground);
+    const { sway, roll, turn, lean, pelvisTurn, plans, hips } = now;
 
-    // Each foot's place this frame, then the highest the hips can ride with both feet where they are.
-    const plans = this.legs.map((leg, i) => this.planFoot(leg, (p + i * 0.5) % 1, stride * m, m, g, mix, size, ground));
-    let top = r.pelvisRest.y - mix('crouch') * size * m;
-    const hips = this.legs.map((leg) => v1.copy(leg.hip).applyQuaternion(pelvisTurn).clone());
-    const limits = this.legs.map((leg, i) => {
-      const plan = plans[i];
-      const hip = hips[i];
-      const across = Math.hypot(plan.ankle.x - (r.pelvisRest.x + sway + hip.x), plan.ankle.z - (r.pelvisRest.z + hip.z));
-      const reach = (leg.upper + leg.lower) * plan.reach;
-      const up = Math.sqrt(Math.max(0, reach * reach - across * across));
-      // A lifted leg doesn't hold the hips down (its foot just comes up a little sooner).
-      return plan.ankle.y + up - hip.y + (1 - plan.carry) * 0.5;
-    });
-    top = Math.min(top, softMin(limits[0], limits[1], 0.012 * size));
+    // Through a step the hips rise and fall (about 4 cm walking). Following the legs' limit exactly, they
+    // drop sharply each time a heel lands, which reads as a hop. So they follow a smooth wave from the
+    // lowest they must go in a step up towards the highest they could, never above what the legs allow.
+    const range = this.hipsRange(speed, t, stride, m, g, mix, size, ground, dt);
+    const wave = 0.5 - 0.5 * Math.cos(2 * TAU * (p - range.lowAt));
+    const want = range.low + (range.high - range.low) * mix('bob') * wave;
+    const top = Math.min(now.top, want);
     // Down at once (a leg can't stretch), up smoothly (no jolts as one foot takes over from the other).
     this.pelvisY = this.pelvisY === null ? top : Math.min(top, this.pelvisY + (top - this.pelvisY) * (1 - Math.exp(-dt * 30)));
     const pelvis = r.bones.get('pelvis')!;
@@ -290,12 +286,64 @@ export class Motion {
     }
   }
 
+  /** The hips' turn and the feet at a point p in the cycle, and the highest the hips can be then. */
+  private hipsAt(p: number, t: number, stride: number, m: number, mix: (k: keyof typeof WALK) => number, size: number, ground?: Ground) {
+    const r = this.rig;
+    const sway = mix('sway') * size * Math.sin(TAU * p) * m + 0.006 * Math.sin((TAU * t) / 6.5) * (1 - m);
+    const roll = mix('roll') * Math.sin(TAU * p) * m;
+    const turn = -mix('turn') * Math.cos(TAU * p) * m;
+    const lean = mix('lean') * m;
+    const pelvisTurn = rot(Y, turn, Z, roll).multiply(q2.setFromAxisAngle(X, lean * 0.35));
+    const plans = this.legs.map((leg, i) => this.planFoot(leg, (p + i * 0.5) % 1, stride * m, m, mix, size, ground));
+    const hips = this.legs.map((leg) => leg.hip.clone().applyQuaternion(pelvisTurn));
+    const limits = this.legs.map((leg, i) => {
+      const plan = plans[i];
+      const hip = hips[i];
+      const across = Math.hypot(plan.ankle.x - (r.pelvisRest.x + sway + hip.x), plan.ankle.z - (r.pelvisRest.z + hip.z));
+      const reach = (leg.upper + leg.lower) * plan.reach;
+      const up = Math.sqrt(Math.max(0, reach * reach - across * across));
+      // A lifted leg doesn't hold the hips down (its foot just comes up a little sooner).
+      return plan.ankle.y + up - hip.y + (1 - plan.carry) * 0.5;
+    });
+    const top = Math.min(r.pelvisRest.y - mix('crouch') * size * m, softMin(limits[0], limits[1], 0.012 * size));
+    return { sway, roll, turn, lean, pelvisTurn, plans, hips, top };
+  }
+
+  private range = { low: 0, high: 0, lowAt: 0, speed: -1, m: -1, g: -1, age: 0 };
+
+  /**
+   * The lowest and highest the hips can be through a step, and where in the cycle the lowest comes:
+   * worked out from a few points round the cycle, again only when the gait changes (or every half second,
+   * as the ground under them changes).
+   */
+  private hipsRange(speed: number, t: number, stride: number, m: number, g: number, mix: (k: keyof typeof WALK) => number, size: number, ground: Ground | undefined, dt: number) {
+    const c = this.range;
+    c.age += dt;
+    if (c.age < 0.5 && Math.abs(speed - c.speed) < 0.05 && Math.abs(m - c.m) < 0.03 && Math.abs(g - c.g) < 0.03) return c;
+    let low = Infinity;
+    let high = -Infinity;
+    let lowAt = 0;
+    const samples = 24;
+    for (let i = 0; i < samples; i++) {
+      const at = i / samples;
+      const top = this.hipsAt(at, t, stride, m, mix, size, ground).top;
+      if (top < low) {
+        low = top;
+        lowAt = at;
+      }
+      high = Math.max(high, top);
+    }
+    // A little under the lowest found, as the true lowest can fall between the points looked at.
+    Object.assign(c, { low: low - 0.004 * size, high, lowAt, speed, m, g, age: 0 });
+    return c;
+  }
+
   /**
    * Where a foot goes at q, its own place in the cycle (0 is its heel landing). While down it stays put on
    * the ground (moving back under the body exactly as fast as the body goes forward), rolling from heel
    * to toe; then it lifts, swings forward and reaches out to land.
    */
-  private planFoot(leg: Leg, q: number, stride: number, m: number, g: number, mix: (k: keyof typeof WALK) => number, size: number, ground?: Ground): FootPlan {
+  private planFoot(leg: Leg, q: number, stride: number, m: number, mix: (k: keyof typeof WALK) => number, size: number, ground?: Ground): FootPlan {
     const down = mix('down');
     const ahead = mix('ahead');
     const heel = mix('heel') * m;
@@ -322,8 +370,8 @@ export class Motion {
       // Straight as it lands, bending a little as it takes the weight (much more when running).
       const give = mix('give') * Math.sin(Math.PI * s) + mix('load') * Math.exp(-(((s - 0.15) / 0.1) ** 2));
       reach = STAND.reach + (mix('reach') - give - STAND.reach) * m;
-      // Walking, the weight has moved to the front foot by the time the back one pushes off.
-      carry = 1 - (1 - g) * m * smooth(0.8, 1, s);
+      // By the time a foot pushes off, the weight has gone onto the other one (or into the air).
+      carry = 1 - m * smooth(mix('unload'), 1, s);
     } else {
       const s = (q - down) / (1 - down);
       // Swinging forward from where it left the ground to where it lands, easing out of the push-off and
@@ -333,10 +381,9 @@ export class Motion {
       z = hermite(z0, -0.25 * (1 - down) * stride, z1, -(1 - down) * stride, s);
       pitch = toe * (1 - smooth(0, 0.45, s)) - heel * smooth(0.55, 1, s);
       toes = -Math.min(roll, toe) * (1 - smooth(0, 0.4, s)) + 0.08 * m * Math.sin(Math.PI * s);
-      // In the air the foot turns about the ankle: the lift from the push-off fades as it swings through,
-      // and the toes-up of the landing comes in, so the ankle's path doesn't jump at either end.
-      raise.copy(this.rolled(leg, toe, roll)).multiplyScalar(1 - smooth(0, 0.55, s));
-      raise.addScaledVector(this.rolled(leg, -heel, roll), smooth(0.6, 1, s));
+      // In the air the lowest part of the foot (toes leaving, heel landing) is kept `lift` above the
+      // ground, so toes never drag and the ankle's path joins up with the push-off and the landing.
+      raise.copy(this.rolled(leg, pitch, roll));
       raise.y += mix('lift') * size * m * Math.sin(Math.PI * Math.pow(s, mix('liftPeak')));
       reach = STAND.reach + (mix('reach') - STAND.reach) * m;
       carry = Math.max(1 - m, smooth(0.72, 1, s));

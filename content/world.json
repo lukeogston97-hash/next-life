@@ -202,14 +202,13 @@
     }
   },
   "grass": {
-    "_help": "The meadow's grass. Reeds grow in a band round the pond, taller and darker. Flowers are a small share of blades with a coloured head, in patches.",
+"_help": "The meadow's grass: many thin blades near you (Settings, Graphics, sets how many and how far), the ground carrying on beyond. height and width are metres: most blades are between the two, with taller and shorter stretches. Reeds grow in a band round the pond, taller and darker. Flowers are a small share of blades with a coloured head, in patches, standing a little above the grass.",
+    "height": [0.1, 0.28],
+    "width": [0.006, 0.012],
     "reeds": {
       "inner": 0.9,
       "outer": 1.16,
-      "height": [
-        0.9,
-        1.7
-      ]
+      "height": [0.7, 1.4]
     },
     "flowers": {
       "share": 0.05,

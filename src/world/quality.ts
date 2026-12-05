@@ -22,9 +22,9 @@ export interface Quality {
 }
 
 export const QUALITY: Record<QualityLevel, Quality> = {
-  low: { level: 'low', maxPixelRatio: 1, antialias: false, shadowSize: 0, grassSide: 130, grassSize: 26, farTrees: 0.35, terrainStep: 2, people: { bodies: 8, shadows: false } },
-  medium: { level: 'medium', maxPixelRatio: 1.5, antialias: false, shadowSize: 1024, grassSide: 200, grassSize: 34, farTrees: 0.6, terrainStep: 1.5, people: { bodies: 12, shadows: false } },
-  high: { level: 'high', maxPixelRatio: 2, antialias: true, shadowSize: 2048, grassSide: 300, grassSize: 46, farTrees: 1, terrainStep: 1, people: { bodies: 24, shadows: true } },
+  low: { level: 'low', maxPixelRatio: 1, antialias: false, shadowSize: 0, grassSide: 150, grassSize: 18, farTrees: 0.35, terrainStep: 2, people: { bodies: 8, shadows: false } },
+  medium: { level: 'medium', maxPixelRatio: 1.5, antialias: false, shadowSize: 1024, grassSide: 210, grassSize: 23, farTrees: 0.6, terrainStep: 1.5, people: { bodies: 12, shadows: false } },
+  high: { level: 'high', maxPixelRatio: 2, antialias: true, shadowSize: 2048, grassSide: 300, grassSize: 30, farTrees: 1, terrainStep: 1, people: { bodies: 24, shadows: true } },
 };
 
 const KEY = 'next-life:quality';

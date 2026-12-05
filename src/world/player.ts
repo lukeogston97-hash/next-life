@@ -1,7 +1,7 @@
 // You, in the world: walking with the rules in src/sim/walk.ts, seen in first or third person.
 // Controls write into a PlayInput (src/ui/controls.ts); the world reads it each frame.
 import * as THREE from 'three/webgpu';
-import { heightAt, pondBarrier } from '../sim/land';
+import { pondBarrier } from '../sim/land';
 import { type Solid, type Walker, WALK, feetHeight, walkStep } from '../sim/walk';
 import type { Person } from './people/person';
 
@@ -35,6 +35,8 @@ export class Player {
   pitch = -0.12;
   /** False while too tired to run (the server says the same). */
   canRun = true;
+  /** The height of the ground where it's drawn (src/world/terrain.ts, drawnGround), for standing on. */
+  ground: (x: number, z: number) => number = feetHeight;
   private walker: Walker;
   private facing = 0;
   private target = new THREE.Vector3();
@@ -112,12 +114,12 @@ export class Player {
       this.facing += d * Math.min(1, dt * 10);
     }
     this.place();
-    this.person?.update(dt, speed, heightAt);
+    this.person?.update(dt, speed, this.ground);
   }
 
   private place() {
     const { x, z } = this.walker;
-    this.root.position.set(x, feetHeight(x, z), z);
+    this.root.position.set(x, this.ground(x, z), z);
     this.root.rotation.y = this.facing;
     this.root.visible = this.view === 'third';
   }
@@ -125,7 +127,7 @@ export class Player {
   placeCamera(cam: THREE.PerspectiveCamera, aspect: number) {
     const tall = aspect < 1;
     const { x, z } = this.walker;
-    const ground = feetHeight(x, z);
+    const ground = this.ground(x, z);
     const eye = this.person?.eyeHeight ?? 1.62;
     const height = this.person?.height ?? 1.75;
     if (this.view === 'first') {
@@ -143,7 +145,7 @@ export class Player {
       const back = BEHIND * (0.75 + 0.25 * (height / 1.75));
       const camX = x - dx * back;
       const camZ = z - dz * back;
-      const camY = Math.max(this.target.y - dy * back, feetHeight(camX, camZ) + 0.35);
+      const camY = Math.max(this.target.y - dy * back, this.ground(camX, camZ) + 0.35);
       cam.position.set(camX, camY, camZ);
       cam.lookAt(this.target);
     }

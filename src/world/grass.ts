@@ -1,5 +1,6 @@
-// Grass: blades drawn in a square that follows the camera. Each blade belongs to a fixed spot
-// in the world (worked out from where it is, not which blade it is), so moving never makes it jump.
+// Grass: many thin blades drawn in a square that follows the camera, with the ground's own grassy
+// texture carrying on beyond it. Each blade belongs to a fixed spot in the world (worked out from where
+// it is, not which blade it is), so moving never makes it jump. Heights and widths: content/world.json.
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
@@ -14,10 +15,10 @@ export interface GrassField {
   follow(x: number, z: number): void;
 }
 
-/** One blade: 3 pairs of points and a tip. x is the side (-1 or 1, 0 at the tip), y how far up (0 to 1). */
+/** One blade: 2 pairs of points and a tip. x is the side (-1 or 1, 0 at the tip), y how far up (0 to 1). */
 function bladeGeometry(count: number): THREE.InstancedBufferGeometry {
   const geo = new THREE.InstancedBufferGeometry();
-  const levels = [0, 0.38, 0.72];
+  const levels = [0, 0.5];
   const pos: number[] = [];
   for (const t of levels) pos.push(-1, t, 0, 1, t, 0);
   pos.push(0, 1, 0);
@@ -66,15 +67,21 @@ export function makeGrass(side: number, size: number, land: THREE.DataTexture, s
   const patch = smoothstep(0.3, 0.75, mx_noise_float(root.mul(0.11).add(vec2(13.7, -4.2))).mul(0.5).add(0.5));
   const flower = step(r7, float(world.grass.flowers.share * 2.4).mul(patch)).mul(float(1).sub(reed));
   // Taller and shorter stretches of meadow.
-  const tall = mix(0.7, 1.3, smoothstep(0.2, 0.8, mx_noise_float(root.mul(0.085).add(vec2(-7.1, 3.3))).mul(0.5).add(0.5)));
+  const tall = mix(0.75, 1.4, smoothstep(0.2, 0.8, mx_noise_float(root.mul(0.085).add(vec2(-7.1, 3.3))).mul(0.5).add(0.5)));
   // Fade out towards the edge of the square, and thin out with distance.
   const off = root.sub(center);
+  const away = off.length();
   const fade = float(1).sub(smoothstep(half * 0.72, half, max(abs(off.x), abs(off.y))));
-  const keep = step(r6, mix(1.0, 0.45, smoothstep(half * 0.3, half, off.length())));
+  const keep = step(r6, mix(1.0, 0.45, smoothstep(half * 0.3, half, away)));
   const [reedLo, reedHi] = world.grass.reeds.height;
-  const meadowHeight = mix(0.26, 0.6, pow(r3, 1.4)).mul(tall).mul(mix(1.0, 0.78, flower)).mul(grassy);
+  const [lowest, highest] = world.grass.height;
+  const [thin, thick] = world.grass.width;
+  // Flowers stand a little above the grass round them.
+  const meadowHeight = mix(lowest, highest, pow(r3, 1.3)).mul(tall).mul(mix(1.0, 1.4, flower)).mul(grassy);
   const height = mix(meadowHeight, mix(reedLo, reedHi, r3), reed).mul(fade).mul(keep);
-  const width = mix(mix(0.03, 0.055, r4), mix(0.016, 0.028, r4), reed);
+  // Blades get a little wider further off, so thin ones don't flicker; flower heads are wider still.
+  const meadowWidth = mix(thin, thick, r4).mul(mix(1.0, 2.6, flower)).mul(away.mul(0.07).add(1));
+  const width = mix(meadowWidth, mix(0.012, 0.02, r4), reed);
   const angle = r5.mul(6.2831853);
   const faceDir = vec2(cos(angle), sin(angle));
   // Wind: slow gusts rolling across the field, and a little flutter.

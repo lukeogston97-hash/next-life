@@ -2,7 +2,6 @@
 // People who are away stand where they were left. Bodies are made as people come near enough to see,
 // and names show over the heads of people near you.
 import * as THREE from 'three/webgpu';
-import { heightAt } from '../sim/land';
 import { NAME, ageNow } from '../sim/people';
 import type { Move, OtherPerson } from '../sim/protocol';
 import { feetHeight } from '../sim/walk';
@@ -44,6 +43,8 @@ export class Others {
     private shadows: boolean,
     private maxBodies: number,
     private now: () => number,
+    /** The height of the ground where it's drawn, for standing on. */
+    private ground: (x: number, z: number) => number = feetHeight,
   ) {
     this.group.name = 'others';
   }
@@ -99,7 +100,7 @@ export class Others {
       const p = this.head;
       let shown = !!(this.nameLayer && o.person && o.info.name && near <= range);
       if (shown && o.person) {
-        p.set(o.x, feetHeight(o.x, o.z) + o.person.height + 0.2, o.z).applyMatrix4(camera.matrixWorldInverse);
+        p.set(o.x, this.ground(o.x, o.z) + o.person.height + 0.2, o.z).applyMatrix4(camera.matrixWorldInverse);
         // Only in front of the camera, and on the screen.
         shown = p.z < -0.2 && Math.abs(p.applyMatrix4(camera.projectionMatrix).x) < 1.1 && Math.abs(p.y) < 1.1;
       }
@@ -158,10 +159,10 @@ export class Others {
     this.showNearest(viewer);
     for (const o of this.people.values()) {
       if (!o.person) continue;
-      o.person.root.position.set(o.x, feetHeight(o.x, o.z), o.z);
+      o.person.root.position.set(o.x, this.ground(o.x, o.z), o.z);
       o.person.setFar(Math.hypot(o.x - viewer.x, o.z - viewer.z) > FAR);
       o.person.root.rotation.y = o.yaw;
-      o.person.update(dt, o.speed, heightAt);
+      o.person.update(dt, o.speed, this.ground);
     }
   }
 

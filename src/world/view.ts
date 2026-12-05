@@ -14,14 +14,13 @@ import { Player, makePlayInput, type PlayInput, type View } from './player';
 import type { Quality } from './quality';
 import { loadRockShapes, makeRocks } from './rocks';
 import { SkyLighting, makeSkyDome, makeSkyUniforms } from './sky';
-import { makeGround, makeLandTexture } from './terrain';
+import { drawnGround, makeGround, makeLandTexture } from './terrain';
 import { makeTrees } from './trees';
 import { makeWater } from './water';
 import { Person } from './people/person';
 import { loadPeople } from './people/assets';
 import { Others } from './others';
 import { ageNow, type Look } from '../sim/people';
-import { heightAt } from '../sim/land';
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
 
@@ -135,7 +134,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   scene.fogNode = fog(lighting.fogColor(), densityFogFactor(lighting.fogDensity));
 
   const land = makeLandTexture();
-  scene.add(makeGround(quality.terrainStep, land, { grass, dirt, dirtNormal }));
+  scene.add(makeGround(quality.terrainStep, land, { grass, dirt, dirtNormal }, quality.grassSize / 2));
   scene.add(makeWater(land, sky, lighting));
   const grassField = makeGrass(quality.grassSide, quality.grassSize, land, sky);
   scene.add(grassField.mesh);
@@ -151,7 +150,10 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   scene.add(player.root);
   const shadows = quality.shadowSize > 0;
   const clockOffset = { ms: 0 };
-  const others = new Others(shadows && quality.people.shadows, quality.people.bodies, () => Date.now() + clockOffset.ms);
+  // People stand on the ground as it's drawn, so their feet don't sink in.
+  const ground = drawnGround(quality.terrainStep);
+  player.ground = ground;
+  const others = new Others(shadows && quality.people.shadows, quality.people.bodies, () => Date.now() + clockOffset.ms, ground);
   scene.add(others.group);
   // Names over people's heads: a layer above the world, below the buttons.
   const nameLayer = document.createElement('div');
@@ -170,7 +172,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   const STAGE = { x: -2.5, z: 15.5 };
 
   // Views for checking the look (?lineup=, ?look=pond): src/world/checks.ts.
-  const checks = await makeCheckViews(scene, shadows);
+  const checks = await makeCheckViews(scene, shadows, ground);
   // Load the people data with the world, so the first person appears without a wait.
   void loadPeople();
 
@@ -292,7 +294,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
         if (preview) made.dispose();
         else {
           preview = made;
-          preview.root.position.set(STAGE.x, heightAt(STAGE.x, STAGE.z), STAGE.z);
+          preview.root.position.set(STAGE.x, ground(STAGE.x, STAGE.z), STAGE.z);
           scene.add(preview.root);
         }
         if (previewLook !== look) void reshapePreview();

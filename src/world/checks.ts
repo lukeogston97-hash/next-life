@@ -24,7 +24,7 @@ const ROW_Z = 13.5;
 const WALK_SPEED = 1.4;
 const RUN_SPEED = 3.6;
 
-export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, search = location.search): Promise<CheckViews> {
+export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, ground: (x: number, z: number) => number = heightAt, search = location.search): Promise<CheckViews> {
   const params = new URLSearchParams(search);
   const lineupMode = params.get('lineup');
   const pond = params.get('look') === 'pond';
@@ -61,7 +61,7 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, searc
     const made = await Promise.all(looks.map(([look]) => Person.create(look, { shadows })));
     made.forEach((person, i) => {
       const x = -9.2 + i * 1.1;
-      person.root.position.set(x, heightAt(x, ROW_Z), ROW_Z);
+      person.root.position.set(x, ground(x, ROW_Z), ROW_Z);
       // Facing the camera, or side on while moving.
       person.root.rotation.y = Math.PI + (looks[i][1] > 0 ? -Math.PI / 2 : 0);
       if (lineupMode === 'far') person.setFar(true);
@@ -83,7 +83,7 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, searc
       if (pond) aim(cam, aspect, 55, [-3.5, heightAt(-3.5, 9.8) + 1.65, 9.8], [1.5, WATER_LEVEL + 0.4, -2]);
       else if (walkers.length && follow) {
         const w = walkers[follow === 'run' ? 1 : 0];
-        const g = heightAt(w.x, w.z);
+        const g = ground(w.x, w.z);
         const y = near < 3 ? 0.95 : 0.8;
         if (front) aim(cam, aspect, 36, [w.x + w.way * near, g + y + 0.1, w.z + 0.4], [w.x, g + y, w.z]);
         else aim(cam, aspect, 36, [w.x, g + y + 0.05, w.z + near], [w.x, g + y, w.z]);
@@ -106,10 +106,10 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, searc
       for (const w of walkers) {
         w.x += w.way * w.speed * dt;
         if (Math.abs(w.x + 7.2) > 3) w.way = w.x + 7.2 > 0 ? -1 : 1;
-        w.person.root.position.set(w.x, heightAt(w.x, w.z), w.z);
+        w.person.root.position.set(w.x, ground(w.x, w.z), w.z);
         // Facing the way they go: 0 is north (-z), so east (+x) is -90 degrees.
         w.person.root.rotation.y = w.way > 0 ? -Math.PI / 2 : Math.PI / 2;
-        w.person.update(dt, w.speed, heightAt);
+        w.person.update(dt, w.speed, ground);
       }
     },
   };

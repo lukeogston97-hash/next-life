@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
-const { mix, mx_noise_float, normalMap, positionWorld, rotateUV, smoothstep, texture, uv, vec2, vec3 } = T;
+const { cameraPosition, mix, mx_noise_float, normalMap, positionWorld, rotateUV, smoothstep, texture, uv, vec2, vec3 } = T;
 import { LAND_HALF, WATER_LEVEL, bareAt, heightAt, reedsAt } from '../sim/land';
 
 /** Land data: one texel a metre, covering the whole drawn land. */
@@ -47,7 +47,37 @@ export interface GroundTextures {
   dirtNormal: THREE.Texture;
 }
 
-export function makeGround(step: number, land: THREE.DataTexture, tex: GroundTextures): THREE.Mesh {
+/**
+ * The height of the ground as it's drawn: the mesh's flat triangles between its grid points. The land's
+ * own heights (src/sim/land.ts) are smooth curves, which the mesh can sit up to several centimetres above
+ * or below between grid points (more on Low), so people stand on this, or their feet would sink in.
+ */
+export function drawnGround(step: number): (x: number, z: number) => number {
+  const segs = Math.round((2 * LAND_HALF) / step);
+  const cell = (2 * LAND_HALF) / segs;
+  const at = (i: number, j: number) => heightAt(-LAND_HALF + i * cell, -LAND_HALF + j * cell);
+  return (x, z) => {
+    const fx = Math.min(segs - 1e-6, Math.max(0, (x + LAND_HALF) / cell));
+    const fz = Math.min(segs - 1e-6, Math.max(0, (z + LAND_HALF) / cell));
+    const i = Math.floor(fx);
+    const j = Math.floor(fz);
+    const u = fx - i;
+    const v = fz - j;
+    // The same two triangles per square as the mesh below: (a, c, b) and (b, c, d).
+    if (u + v <= 1) {
+      const a = at(i, j);
+      return a + (at(i + 1, j) - a) * u + (at(i, j + 1) - a) * v;
+    }
+    const d = at(i + 1, j + 1);
+    return d + (at(i, j + 1) - d) * (1 - u) + (at(i + 1, j) - d) * (1 - v);
+  };
+}
+
+/**
+ * The ground. grassReach is how far out from the camera grass blades are drawn (src/world/grass.ts):
+ * beyond it the ground takes on the meadow's colour, so the blades don't stop at a line.
+ */
+export function makeGround(step: number, land: THREE.DataTexture, tex: GroundTextures, grassReach: number): THREE.Mesh {
   const segs = Math.round((2 * LAND_HALF) / step);
   const n = segs + 1;
   const positions = new Float32Array(n * n * 3);
@@ -90,7 +120,13 @@ export function makeGround(step: number, land: THREE.DataTexture, tex: GroundTex
   // Two samples of the grass at different sizes and angles hide the repeat.
   const g1 = texture(tex.grass, xz.div(2.6)).rgb;
   const g2 = texture(tex.grass, rotateUV(xz.div(7.3), 0.7, vec2(0))).rgb;
-  const grass = mix(g1, g2, 0.45).mul(vec3(0.86, 0.92, 0.7));
+  const soil = mix(g1, g2, 0.45).mul(vec3(0.86, 0.92, 0.7));
+  // Close by, the ground between the blades is in their shade. Further out, where the blades give way
+  // to the ground, it's as light as the meadow seen from a distance (the photo's own detail kept).
+  const lush = mx_noise_float(xz.mul(0.05).add(vec2(5.3, 9.1))).mul(0.5).add(0.5);
+  const meadow = soil.mul(vec3(2.8, 3.2, 3.0)).mul(mix(0.88, 1.08, lush));
+  const fromEye = xz.sub(cameraPosition.xz).length();
+  const grass = mix(soil, meadow, smoothstep(grassReach * 0.45, grassReach * 0.95, fromEye));
   const dirt = texture(tex.dirt, uv()).rgb.mul(vec3(0.95, 0.9, 0.86));
   // Large soft patches of lighter and darker ground.
   const macro = mx_noise_float(xz.mul(0.035)).mul(0.5).add(0.5);
