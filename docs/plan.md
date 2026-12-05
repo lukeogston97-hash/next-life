@@ -27,7 +27,7 @@ Every decision gets checked against these (more in docs/vision.md).
 - Camera: first person and third person, with switching (vision document). The walking test has both, with a stand-in body: docs/design/playing.md.
 - Real time for nature too: a planted tree takes years and crops take months (Luke: "that's the play of the game").
 - Monetisation: not decided. Build nothing for it until it's agreed, and never pay-to-win.
-- Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server comes later, with the world saved in map squares that only store what players changed.
+- Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server is a Cloudflare Worker with a Durable Object per world (docs/design/online.md). When players can change the world, it will be saved in map squares that only store what they changed.
 - Home screen (first build): docs/design/home-screen.md. Brand: docs/design/brand.md.
 - Your person (Luke, 5 Dec 2026): male or female, ages 13 to 80, height, weight, a couple of hair styles, hair and skin colour, caveman hide coverings only. Realistic (MakeHuman). docs/design/people.md.
 - Needs (Luke, 5 Dec 2026): health, hunger, thirst and energy start at 100% and drop in real time; people can die; nothing refills them yet; while you're away your person stays awake where you left them (may change). Four minimal rings. docs/design/needs.md.
