@@ -1,8 +1,9 @@
 // Where the trees, bushes and rocks are. Laid out from fixed seeds, so the same world comes out
 // every time and nothing ever moves. New kinds of thing get a seed of their own.
-import { LAND_HALF, WORLD_HALF } from '../sim/land';
-import type { Solid } from '../sim/walk';
-import { mulberry32, noise2 } from '../sim/noise';
+import world from '../../content/world.json';
+import { LAND_HALF, WORLD_HALF, pondReach } from './land';
+import type { Solid } from './walk';
+import { mulberry32, noise2 } from './noise';
 
 export type TreeKind = 'oakLarge' | 'oakMedium' | 'ashMedium' | 'ashLarge' | 'oakFar' | 'ashFar' | 'bushAsh' | 'bushAspen';
 export type RockKind = 0 | 1 | 2;
@@ -16,18 +17,15 @@ const SEED_BUSHES = 51_660_217;
 const SEED_ROCKS = 18_922_604;
 
 /** The clearing the camera drifts round: nothing tall goes in this ring. */
-export const CAMERA_RING = { inner: 17, outer: 29 };
+export const CAMERA_RING = world.cameraRing;
 
-/** The big lone tree in the middle of the clearing. */
-export const BIG_TREE = { x: 0.6, z: -0.8 };
-
-/** Where you start in the playable test: out in the meadow, with a clear view of the big tree. */
-export const START = { x: -7, z: 17 };
+/** The big lone oak, on the pond's bank. */
+export const BIG_TREE = { x: world.bigTree.x, z: world.bigTree.z };
 
 const edgeNoise = noise2(SEED_EDGE);
 /** How far out the forest starts, by direction: an uneven edge round the clearing. */
 function forestEdge(angle: number): number {
-  return 34 + 5 * edgeNoise(Math.cos(angle) * 1.3, Math.sin(angle) * 1.3);
+  return world.clearing.edge + world.clearing.wobble * edgeNoise(Math.cos(angle) * 1.3, Math.sin(angle) * 1.3);
 }
 
 function scatter(
@@ -55,8 +53,8 @@ function scatter(
 
 export function treeSpots(): TreeSpot[] {
   const spots: TreeSpot[] = [];
-  // The big lone tree in the middle of the clearing.
-  spots.push({ kind: 'oakLarge', ...BIG_TREE, turn: 1.1, height: 17, tint: 0.5, far: false });
+  // The big lone oak on the pond's bank.
+  spots.push({ kind: 'oakLarge', ...BIG_TREE, turn: 1.1, height: world.bigTree.height, tint: 0.5, far: false });
   const taken = [{ ...BIG_TREE }];
   const forest = scatter(
     SEED_TREES,
@@ -86,9 +84,10 @@ export function treeSpots(): TreeSpot[] {
     46,
     4000,
     (x, z, r) => {
-      if (r > 95) return false;
+      if (r > 95 || pondReach(x, z) < 1.3) return false;
       const edge = forestEdge(Math.atan2(z, x));
-      const nearTree = r > 5 && r < 11;
+      const fromTree = Math.hypot(x - BIG_TREE.x, z - BIG_TREE.z);
+      const nearTree = fromTree > 4.5 && fromTree < 10;
       return nearTree || (r > edge - 5 && r < edge + 22);
     },
     () => 3.2,
@@ -110,17 +109,25 @@ export function rockSpots(): RockSpot[] {
   const rocks: RockSpot[] = [];
   const add = (x: number, z: number, size: number) =>
     rocks.push({ kind: Math.floor(rand() * 3) as RockKind, x, z, size, turn: rand() * Math.PI * 2, tilt: (rand() - 0.5) * 0.5 });
-  // A few round the big tree.
-  add(3.6, 2.1, 1.25);
-  add(4.6, 0.7, 0.7);
-  add(-2.9, 3.4, 0.55);
-  add(-4.2, -3.1, 0.9);
-  // Scattered in the meadow (low ones only near the camera's path).
-  for (let n = 0; n < 60 && rocks.length < 16; n++) {
+  // A few round the big tree, on the side away from the water (out: away from the pond, side: along the bank).
+  const far = Math.hypot(BIG_TREE.x, BIG_TREE.z) || 1;
+  const out = { x: BIG_TREE.x / far, z: BIG_TREE.z / far };
+  const near = (a: number, b: number, size: number) =>
+    add(BIG_TREE.x + out.x * a - out.z * b, BIG_TREE.z + out.z * a + out.x * b, size);
+  near(2.4, 3.2, 1.25);
+  near(3.8, 1.2, 0.7);
+  near(1.0, -4.6, 0.55);
+  near(-1.2, -3.8, 0.9);
+  // Scattered in the meadow (low ones only near the camera's path), none in the pond.
+  for (let n = 0; n < 80 && rocks.length < 16; n++) {
     const a = rand() * Math.PI * 2;
     const r = 7 + rand() * 26;
     const inRing = r > CAMERA_RING.inner && r < CAMERA_RING.outer;
-    add(Math.cos(a) * r, Math.sin(a) * r, inRing ? 0.25 + rand() * 0.3 : 0.4 + rand() * 0.8);
+    const size = inRing ? 0.25 + rand() * 0.3 : 0.4 + rand() * 0.8;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    if (pondReach(x, z) < 1.35) continue;
+    add(x, z, size);
   }
   // Bigger ones in the forest.
   for (let n = 0; n < 80 && rocks.length < 38; n++) {

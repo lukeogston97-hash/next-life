@@ -6,11 +6,13 @@
   "description": "Next Life: a realistic online survival world where everything stays as players leave it.",
   "scripts": {
     "dev": "vite",
-    "check": "tsc --noEmit && vitest run",
+    "check": "tsc --noEmit && tsc --noEmit -p server && vitest run",
     "build": "npm run check && node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && vite build --base /test/ --outDir dist/test && node tools/assemble.mjs",
     "release": "npm run check && vite build --mode release --base / --outDir release --emptyOutDir",
     "preview": "vite preview",
-    "screens": "node tools/screens.mjs"
+    "screens": "node tools/screens.mjs",
+    "server": "wrangler dev --port 8787 --var DEV:1",
+    "server-check": "node tools/server-check.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -24,11 +26,13 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261203.1",
     "@types/node": "22.20.7",
     "@types/three": "0.187.0",
     "playwright-core": "1.65.2",
     "typescript": "7.0.2",
     "vite": "8.4.1",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
   }
 }

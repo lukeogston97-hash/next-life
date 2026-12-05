@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { heightAt } from '../sim/land';
-import type { RockSpot } from './layout';
+import type { RockSpot } from '../sim/layout';
 
 export async function loadRockShapes(url: string): Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material }[]> {
   const gltf = await new GLTFLoader().loadAsync(url);

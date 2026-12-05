@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import { mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
-const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
+const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.join('=') || '1']; }));
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
 if (!chrome) throw new Error('No Chrome found. Set CHROME=/path/to/chrome');
 
@@ -42,7 +42,7 @@ for (const size of sizes) {
     page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
     page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && errors.push(`${r.status()} ${r.url()}`));
     const started = Date.now();
-    await page.goto(`${url}?time=${time}&quality=${size.quality}${args.gl ? `&gl=${args.gl}` : ''}`);
+    await page.goto(`${url}?time=${time}&quality=${size.quality}${args.gl ? `&gl=${args.gl}` : ''}${args.extra ? `&${args.extra}` : ''}`);
     try {
       await page.waitForFunction(() => window.__nl && (window.__nl.ready || window.__nl.errors.length), null, { timeout: 180_000 });
     } catch {

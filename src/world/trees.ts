@@ -7,7 +7,7 @@ const {cameraPosition, clamp, dot, mx_noise_float, normalMap, normalize, positio
 import { heightAt } from '../sim/land';
 import { mulberry32 } from '../sim/noise';
 import type { SkyUniforms } from './sky';
-import type { TreeKind, TreeSpot } from './layout';
+import type { TreeKind, TreeSpot } from '../sim/layout';
 // @ts-ignore: plain JavaScript, kept as it came (see the folder's LICENSE).
 import { Tree } from './vendor/ez-tree/tree.js';
 // @ts-ignore: plain JavaScript.

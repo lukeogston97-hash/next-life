@@ -1,0 +1,18 @@
+{
+  "_help": "The shape of the world (docs/design/world-look.md). Distances are metres from the centre of the clearing. The server and the game both read this file. Changing the pond or the land moves the ground under anything already there, so do it only while the world can still be reset (before 1.0).",
+  "pond": {
+    "_help": "A pond in the middle of the clearing. radius is the average distance to the water's edge, wobble how uneven the edge is (0 is a circle). You can wade in up to wadeDepth; deeper water stops you.",
+    "x": 0,
+    "z": 0,
+    "radius": 8.5,
+    "wobble": 0.16,
+    "seed": 77014,
+    "depth": 1.6,
+    "bank": 3.5,
+    "wadeDepth": 0.45
+  },
+  "bigTree": { "_help": "The big lone oak, on the pond's bank.", "x": 8.6, "z": -9.4, "height": 17 },
+  "clearing": { "_help": "Where the forest starts, by direction: about edge, give or take wobble.", "edge": 34, "wobble": 5 },
+  "cameraRing": { "_help": "The ring the home screen's camera walks round: nothing tall grows in it.", "inner": 17, "outer": 29 },
+  "spawn": { "_help": "New people start at a random spot between these distances, clear of trees, rocks and water.", "min": 12.5, "max": 24, "clearance": 1.2 }
+}

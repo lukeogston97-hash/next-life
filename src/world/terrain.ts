@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
 const { mix, mx_noise_float, normalMap, positionWorld, rotateUV, smoothstep, texture, uv, vec2, vec3 } = T;
-import { LAND_HALF, bareAt, heightAt } from '../sim/land';
+import { LAND_HALF, WATER_LEVEL, bareAt, heightAt } from '../sim/land';
 
 /** Land data: one texel a metre, covering the whole drawn land. */
 export const DATA_STEP = 1;
@@ -94,7 +94,10 @@ export function makeGround(step: number, land: THREE.DataTexture, tex: GroundTex
   const dirt = texture(tex.dirt, uv()).rgb.mul(vec3(0.95, 0.9, 0.86));
   // Large soft patches of lighter and darker ground.
   const macro = mx_noise_float(xz.mul(0.035)).mul(0.5).add(0.5);
-  mat.colorNode = mix(grass, dirt, bare).mul(mix(0.74, 1.1, macro));
+  // Mud by and under the pond is wet: darker and shinier.
+  const wet = smoothstep(WATER_LEVEL + 0.05, WATER_LEVEL - 0.1, positionWorld.y);
+  mat.colorNode = mix(grass, dirt, bare).mul(mix(0.74, 1.1, macro)).mul(mix(1.0, 0.62, wet));
+  mat.roughnessNode = mix(0.96, 0.62, wet);
   mat.normalNode = normalMap(texture(tex.dirtNormal, uv()), vec2(mix(0.25, 1.0, bare)));
 
   const mesh = new THREE.Mesh(geo, mat);

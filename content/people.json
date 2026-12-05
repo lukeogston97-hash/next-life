@@ -1,0 +1,50 @@
+{
+  "_help": "What a new person can look like (docs/design/people.md). Heights are centimetres, weights come from a body mass index (kg per metre squared) range so they always suit the height. Hair styles name a hair model in public/assets/people (tools/people/build.py makes them). Colours are hex. Add, remove or reorder entries here; the creation screen follows this file and the server checks new people against it.",
+  "sexes": ["male", "female"],
+  "age": { "min": 13, "max": 80, "default": 25 },
+  "height": {
+    "_help": "adult is the range from 18. teen13 is the range at 13, and it grows evenly into the adult range by 18.",
+    "female": { "adult": [145, 188], "teen13": [138, 172], "default": 165 },
+    "male": { "adult": [152, 203], "teen13": [138, 178], "default": 178 }
+  },
+  "bmi": { "min": 16, "max": 38, "default": 22 },
+  "hair": [
+    { "id": "short", "model": "short02" },
+    { "id": "long", "model": "long01" },
+    { "id": "ponytail", "model": "ponytail01" }
+  ],
+  "hairColours": [
+    { "id": "black", "colour": "#16120f" },
+    { "id": "dark-brown", "colour": "#2e2119" },
+    { "id": "brown", "colour": "#4d3526" },
+    { "id": "light-brown", "colour": "#7a5a40" },
+    { "id": "auburn", "colour": "#6a2e1c" },
+    { "id": "ginger", "colour": "#a2532b" },
+    { "id": "blonde", "colour": "#b89463" },
+    { "id": "grey", "colour": "#8a8682" },
+    { "id": "white", "colour": "#d8d4ce" }
+  ],
+  "skins": [
+    { "id": "skin-1", "colour": "#f3d5c4", "base": "light" },
+    { "id": "skin-2", "colour": "#e8bea3", "base": "light" },
+    { "id": "skin-3", "colour": "#d7a684", "base": "light" },
+    { "id": "skin-4", "colour": "#c08d68", "base": "medium" },
+    { "id": "skin-5", "colour": "#a2714f", "base": "medium" },
+    { "id": "skin-6", "colour": "#7e5238", "base": "dark" },
+    { "id": "skin-7", "colour": "#5f3b28", "base": "dark" },
+    { "id": "skin-8", "colour": "#40271b", "base": "dark" }
+  ],
+  "eyes": [
+    { "id": "brown", "share": 45 },
+    { "id": "darkbrown", "share": 20 },
+    { "id": "brownlight", "share": 8 },
+    { "id": "blue", "share": 10 },
+    { "id": "lightblue", "share": 5 },
+    { "id": "green", "share": 6 },
+    { "id": "grey", "share": 6 }
+  ],
+  "defaults": {
+    "male": { "hair": "short", "hairColour": "dark-brown", "skin": "skin-3" },
+    "female": { "hair": "long", "hairColour": "brown", "skin": "skin-3" }
+  }
+}

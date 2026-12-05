@@ -1,7 +1,7 @@
 // The home screen's camera: a slow walk round the clearing, looking in at the big tree.
 import * as THREE from 'three/webgpu';
 import { heightAt } from '../sim/land';
-import { CAMERA_RING } from './layout';
+import { CAMERA_RING } from '../sim/layout';
 
 const LAP_SECONDS = 420;
 

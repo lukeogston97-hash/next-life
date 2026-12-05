@@ -9,6 +9,11 @@ export interface Solid {
   r: number;
 }
 
+/** Ground a person can't walk into, such as deep water: moves a point back out, with the way out. */
+export interface Barrier {
+  push(x: number, z: number): { x: number; z: number; nx: number; nz: number } | null;
+}
+
 export interface Walker {
   x: number;
   z: number;
@@ -33,7 +38,15 @@ export const WALK = {
  * Moves a person on for dt seconds. (wantX, wantZ) is the direction they want to go in the world,
  * up to length 1 for full speed (a joystick pushed halfway is half speed).
  */
-export function walkStep(w: Walker, wantX: number, wantZ: number, run: boolean, dt: number, solids: readonly Solid[]): Walker {
+export function walkStep(
+  w: Walker,
+  wantX: number,
+  wantZ: number,
+  run: boolean,
+  dt: number,
+  solids: readonly Solid[],
+  barriers: readonly Barrier[] = [],
+): Walker {
   const len = Math.hypot(wantX, wantZ);
   const top = run ? WALK.runSpeed : WALK.walkSpeed;
   const k = len > 1 ? top / len : top;
@@ -61,6 +74,19 @@ export function walkStep(w: Walker, wantX: number, wantZ: number, run: boolean, 
         vx -= into * nx;
         vz -= into * nz;
       }
+    }
+  }
+
+  // Deep water and the like.
+  for (const b of barriers) {
+    const hit = b.push(x, z);
+    if (!hit) continue;
+    x = hit.x;
+    z = hit.z;
+    const into = vx * hit.nx + vz * hit.nz;
+    if (into < 0) {
+      vx -= into * hit.nx;
+      vz -= into * hit.nz;
     }
   }
 

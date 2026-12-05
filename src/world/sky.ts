@@ -314,6 +314,10 @@ export class SkyLighting {
   readonly fogAway = uniform(new THREE.Color());
   readonly fogDensity = uniform(0.006);
   readonly sunFlat = uniform(new THREE.Vector3(1, 0, 0));
+  /** The sky straight up, for water to reflect. */
+  readonly zenith = uniform(new THREE.Color());
+  /** The ambient light's colour times its strength, for things that work out their own lighting. */
+  readonly ambient = uniform(new THREE.Color());
   exposure = 0.5;
 
   constructor(private u: SkyUniforms, shadowSize: number) {
@@ -369,6 +373,7 @@ export class SkyLighting {
 
     // Ambient light and fog take their colours from the sky itself.
     const zenith = skyRadiance([0, 1, 0], s.sunDir, lv, s.moonDir);
+    this.zenith.value.setRGB(...zenith);
     const flat = norm2(s.sunDir[0], s.sunDir[2]);
     const toward: V3 = [flat[0] * 0.995, 0.1, flat[1] * 0.995];
     const away: V3 = [-flat[0] * 0.995, 0.1, -flat[1] * 0.995];
@@ -384,6 +389,7 @@ export class SkyLighting {
     this.hemi.color.setRGB(1 - tint + (tint * zenith[0]) / zl, 1 - tint + (tint * zenith[1]) / zl, 1 - tint + (tint * zenith[2]) / zl);
     this.hemi.groundColor.setRGB(0.36, 0.31, 0.22);
     this.hemi.intensity = 0.95 * lv.day + 0.55 * lv.twilight + (0.16 + 0.3 * lv.moonUp) * lv.night;
+    this.ambient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity);
 
     this.exposure = exposureFor(s.sunAltitude);
     this.fogDensity.value = 0.0026 + 0.0012 * lv.night;

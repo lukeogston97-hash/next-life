@@ -8,13 +8,14 @@ const {densityFogFactor, fog } = T;
 import { skyAt } from '../sim/sky';
 import { driftCamera, makeHomeCamera } from './camera';
 import { makeGrass } from './grass';
-import { BIG_TREE, START, rockSpots, solidsFrom, treeSpots } from './layout';
+import { BIG_TREE, rockSpots, solidsFrom, treeSpots } from '../sim/layout';
 import { Player, makePlayInput, type PlayInput, type View } from './player';
 import type { Quality } from './quality';
 import { loadRockShapes, makeRocks } from './rocks';
 import { SkyLighting, makeSkyDome, makeSkyUniforms } from './sky';
 import { makeGround, makeLandTexture } from './terrain';
 import { makeTrees } from './trees';
+import { makeWater } from './water';
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
 
@@ -103,6 +104,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
 
   const land = makeLandTexture();
   scene.add(makeGround(quality.terrainStep, land, { grass, dirt, dirtNormal }));
+  scene.add(makeWater(land, sky, lighting));
   const grassField = makeGrass(quality.grassSide, quality.grassSize, land, sky);
   scene.add(grassField.mesh);
   const trees = makeTrees(treeSpots(), quality.farTrees, { barkColor, barkNormal, barkOrm, leaves: { oak, ash, aspen } }, sky);
@@ -113,6 +115,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
 
   // You, for the playable test: starting in the meadow, facing the big tree.
   const input = makePlayInput();
+  const START = { x: -7, z: 17 };
   const player = new Player(START.x, START.z, Math.atan2(START.x - BIG_TREE.x, START.z - BIG_TREE.z));
   scene.add(player.root);
   let mode: 'home' | 'play' = 'home';
