@@ -46,6 +46,11 @@ export function loadPeople(): Promise<PeopleData> {
         // Stored gzipped; some servers unzip it on the way, some don't.
         const head = new Uint8Array(raw, 0, 2);
         if (head[0] !== 0x1f || head[1] !== 0x8b) return raw;
+        if (typeof DecompressionStream === 'undefined') {
+          // Older phones (iOS before 16.4) can't unzip by themselves: a small unzipper, loaded only for them.
+          const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js');
+          return gunzipSync(new Uint8Array(raw)).slice().buffer;
+        }
         return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       }),
       fetch(PEOPLE_ASSETS + 'textures.json').then((r) => r.json() as Promise<{ skinTones: Record<string, [number, number, number]> }>),
