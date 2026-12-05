@@ -1,0 +1,29 @@
+# How we work: links, versions, checks
+
+## The two links
+- Cloudflare Pages builds the game from this repo (`npm run build`, output `dist`).
+- `test` branch: the test link, `https://test.<project>.pages.dev`. Every change goes here first and Luke tries it.
+- `main` branch: the release link, `https://<project>.pages.dev`. Only when Luke says release: merge `test` into `main` and push.
+- Each release is a merge commit, so going back is reverting it (or Cloudflare's rollback in the dashboard).
+
+## Versions
+- Major.Minor.Patch in content/version.json, shown on the home screen like "v0.0.1 (test 1)".
+- Major: 1.0.0 is the full game. Stay on 0.x until then.
+- Minor: a big new stage. Only Luke decides when.
+- Patch: once per release.
+- Test builds: only "build" goes up. After a release the next round starts on the next patch at build 1.
+
+## What's new
+- content/whats-new.json: one entry per version, newest first. Test builds add their lines to the same entry.
+- Lines go in "added" (+, new things), "improved" (~, changes to what's there) and "fixed" (−, bug fixes). Only the lists an entry needs.
+- Lines are for players: short (90 letters at most), plain words, no full stop at the end, no em-dashes, and they don't start with Added, Improved or Fixed.
+- "date" is the release day.
+
+## Checks
+- `npm run check`: types (tsc) and quick tests (vitest). Run it before every push.
+- `npm run build`: the checks, then the build. Cloudflare runs this, so a failing check stops a broken deploy.
+- `npm run screens`: screenshots in Chrome at phone and computer sizes, at midday, sunset and night, plus any page errors. Run it when the look changes and look at them.
+- Add a check when adding a feature.
+
+## Testing times of day
+- On the test link, add `?time=12:00` (or any 24-hour time) to see the world at that time today, Darwin time. Only for testing: players always see the real time.

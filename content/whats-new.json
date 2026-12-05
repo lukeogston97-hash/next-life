@@ -1,0 +1,14 @@
+{
+  "_help": "What's new, newest first. One entry per version; test builds add lines to the same entry. Lines go in added (+), improved (~) or fixed (−): short, for players, no full stop, 90 letters at most, no em-dashes. date is the release day. See docs/working.md.",
+  "entries": [
+    {
+      "version": "0.0.1",
+      "date": "2026-12-05",
+      "added": [
+        "Home screen with a live view of the world",
+        "The sky follows the real time of day, with the sun, moon and stars where they really are",
+        "What's new, Settings and Feedback"
+      ]
+    }
+  ]
+}
