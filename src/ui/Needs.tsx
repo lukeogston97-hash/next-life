@@ -30,15 +30,19 @@ export function Needs(props: { read: () => NeedValues | null }) {
         return (
           <div class={`need${low ? ' is-low' : ''}`} key={id} role="img" aria-label={label} title={label}>
             <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+              <circle class="need-back" cx="18" cy="18" r="17.6" />
               <circle class="need-track" cx="18" cy="18" r={R} />
-              <circle
-                class="need-fill"
-                cx="18"
-                cy="18"
-                r={R}
-                stroke-dasharray={`${(LENGTH * v) / 100} ${LENGTH}`}
-                transform="rotate(-90 18 18)"
-              />
+              {/* Empty shows no ring at all (a zero-length line would still draw a dot). */}
+              {v > 0 && (
+                <circle
+                  class="need-fill"
+                  cx="18"
+                  cy="18"
+                  r={R}
+                  stroke-dasharray={`${(LENGTH * v) / 100} ${LENGTH}`}
+                  transform="rotate(-90 18 18)"
+                />
+              )}
               <path class="need-icon" d={ICONS[id] ?? ''} transform="translate(6 6)" />
             </svg>
           </div>

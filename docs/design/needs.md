@@ -9,6 +9,11 @@ Built 5 to 6 Dec 2026 (v0.0.1 test 3).
 - While you're away your person stays awake, standing where you left them, so their needs keep dropping and they can die. This might change later.
 - Shown as four simple, minimal rings with an icon each (heart, fork and knife, drop, bolt). A full ring is full.
 
+## How the rings look (src/ui/Needs.tsx, .need in src/ui/style.css)
+- Top left, lined up with the buttons top right. Each ring sits on the same light shade as those buttons, so it reads against a bright sky.
+- The ring goes clockwise from the top. An empty need shows no ring, just the faint track.
+- At 20% or less the ring and icon turn soft red (#f0896c).
+
 ## The numbers (content/needs.json)
 | Need | Standing | Walking | Running | When empty |
 | --- | --- | --- | --- | --- |

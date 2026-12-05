@@ -1,6 +1,7 @@
 // Screenshots of the game in Chrome, at phone and computer sizes and at several times of day.
 // Usage: npm run screens [-- --only=desktop-1200] [-- --times=12:00,22:00] [-- --gl=webgpu] [-- --open=Settings]
 //   [-- --play=1]  also make a person, walk, and switch view (runs the server on this computer too)
+//   [-- --play=1 --skip=30]  then as if 30 hours had passed while away, and play again (to see the needs drop)
 //   [-- --extra=lineup=1]  adds something to the address
 // The game draws with WebGL 2 unless ?gl=webgpu. Headless Chrome here can't show a WebGPU canvas in screenshots.
 // Saves to tools/out/ and prints any page errors. Uses the Chrome on this computer (CHROME=path to change it).
@@ -128,6 +129,20 @@ for (const size of sizes) {
       await page.waitForTimeout(500);
       const home = await page.evaluate(() => window.__nl.where());
       if (home.mode !== 'home') errors.push('Menu did not go back to the home screen');
+      if (args.skip) {
+        // The server's test-only time skip, as if that many hours had passed while away; then play again.
+        const token = await page.evaluate(() => localStorage.getItem('nl.test.device'));
+        const skipped = await fetch('http://127.0.0.1:8787/v1/test/dev/skip', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hours: Number(args.skip) }),
+        });
+        if (!skipped.ok) errors.push(`time skip: ${skipped.status}`);
+        await page.getByRole('button', { name: W.home.play }).click();
+        await page.waitForFunction(() => ['play', 'dead'].includes(window.__nl.screen), null, { timeout: 60_000 });
+        await page.waitForTimeout(2500);
+        await page.screenshot({ path: `tools/out/${name}-skip.png` });
+      }
     }
     if (args.open) {
       await page.getByRole('button', { name: args.open }).click();
