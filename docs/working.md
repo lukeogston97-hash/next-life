@@ -36,5 +36,6 @@
 - `?gl=webgpu`: draw with WebGPU where the browser has it (the default is WebGL 2 for now, see docs/design/world-look.md).
 - `?lineup=1`: a row of different people in front of the camera on the home screen, for checking how people look. `?lineup=move` has two of them walking and running, `?lineup=far` shows the simpler far-away bodies, `?lineup=faces` is a close look at faces.
 - `?look=pond`: the home screen's camera stands at the pond's edge.
+- The lineup and pond views live in src/world/checks.ts, so they stay out of the game's own code.
 - `?server=<address>`: play against another server.
 - Join them with &, like `?time=05:00&gl=webgpu`.
