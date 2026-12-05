@@ -6,9 +6,9 @@
     "max": 20,
     "showWithin": 10
   },
-  "age": { "min": 13, "max": 80, "default": 25 },
+  "age": { "min": 18, "max": 80, "default": 25 },
   "height": {
-    "_help": "adult is the range from 18. teen13 is the range at 13, and it grows evenly into the adult range by 18.",
+    "_help": "adult is the range from 18. teen13 is the range at 13, growing evenly into the adult range by 18: it only matters if the youngest age goes below 18 again.",
     "female": { "adult": [145, 188], "teen13": [138, 172], "default": 165 },
     "male": { "adult": [152, 203], "teen13": [138, 178], "default": 178 }
   },

@@ -9,8 +9,8 @@ describe('people', () => {
     for (const sex of ['male', 'female'] as const) expect(checkLook(defaultLook(sex))).toEqual(defaultLook(sex));
   });
 
-  it('are 13 to 80, with heights and weights that suit their age and height', () => {
-    expect([AGE.min, AGE.max]).toEqual([13, 80]);
+  it('are 18 to 80, with heights and weights that suit their age and height', () => {
+    expect([AGE.min, AGE.max]).toEqual([18, 80]);
     const [lo13, hi13] = heightRange('male', 13);
     const [lo30, hi30] = heightRange('male', 30);
     expect(hi13).toBeLessThan(hi30);
@@ -19,13 +19,13 @@ describe('people', () => {
     expect(wlo).toBeGreaterThan(45);
     expect(whi).toBeLessThan(130);
     const ok = defaultLook('female');
-    expect(checkLook({ ...ok, age: 12 })).toBe('age');
+    expect(checkLook({ ...ok, age: 17 })).toBe('age');
     expect(checkLook({ ...ok, age: 81 })).toBe('age');
     expect(checkLook({ ...ok, height: 230 })).toBe('height');
     expect(checkLook({ ...ok, weight: 300 })).toBe('weight');
     expect(checkLook({ ...ok, hair: 'mohawk' })).toBe('hair');
     expect(checkLook({ ...ok, sex: 'other' })).toBe('sex');
-    expect(settleLook({ ...ok, age: 13, height: 200 }).height).toBe(heightRange('female', 13)[1]);
+    expect(settleLook({ ...ok, age: 12, height: 200 })).toMatchObject({ age: 18, height: heightRange('female', 18)[1] });
   });
 
   it('have choices that all exist', () => {

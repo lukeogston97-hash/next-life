@@ -208,8 +208,9 @@ try {
   check(died.person.cause === 'thirst', 'live: told you died');
   check((await liveA2.closed) === 4002, 'live: the connection ends');
   check(skip2.data.last?.name === 'Ada Ngb', 'the person who died keeps their name');
-  const again = await call('POST', 'people', { token: tokenA, body: { look: { ...LOOK, age: 13, height: 150, weight: 40 }, name: 'Zoë' } });
-  check(again.status === 200 && again.data.id !== personA.id, 'a new life: a new person, 13 years old');
+  check((await call('POST', 'people', { token: tokenA, body: { look: { ...LOOK, age: 17 }, name: 'Zoë' } })).data.error === 'bad-look', 'people are 18 or older');
+  const again = await call('POST', 'people', { token: tokenA, body: { look: { ...LOOK, age: 18 }, name: 'Zoë' } });
+  check(again.status === 200 && again.data.id !== personA.id, 'a new life: a new person, 18 years old');
 } catch (err) {
   console.error(err);
   failures++;

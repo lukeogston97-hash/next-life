@@ -29,9 +29,10 @@ Every decision gets checked against these (more in docs/vision.md).
 - Monetisation: not decided. Build nothing for it until it's agreed, and never pay-to-win.
 - Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server is a Cloudflare Worker with a Durable Object per world (docs/design/online.md). When players can change the world, it will be saved in map squares that only store what they changed.
 - Home screen (first build): docs/design/home-screen.md. Brand: docs/design/brand.md.
-- Your person (Luke, 5 Dec 2026): male or female, ages 13 to 80, height, weight, a couple of hair styles, hair and skin colour, caveman hide coverings only. Realistic (MakeHuman). docs/design/people.md.
+- Your person (Luke, 5 Dec 2026): male or female, ages 18 to 80 (18+ from 6 Dec 2026), height, weight, a couple of hair styles, hair and skin colour, caveman hide coverings only. Realistic (MakeHuman). docs/design/people.md.
 - Needs (Luke, 5 Dec 2026): health, hunger, thirst and energy start at 100% and drop in real time; people can die; nothing refills them yet; while you're away your person stays awake where you left them (may change). Four minimal rings. docs/design/needs.md.
 - Online (Luke, 5 Dec 2026): the server is the next-life Cloudflare Worker with a Durable Object per world; your person stays in the world offline; players see each other live; devices link with a short code. docs/design/online.md.
+- Names (Luke, 6 Dec 2026): every person has one, shown over their head to people within 10 m. docs/design/people.md.
 - Words players see: Claude's call, plain and on brand, icons where possible, all in content/words.json (Luke, 5 Dec 2026).
 - The world: a pond in the middle of the clearing, more kinds of tree (birch, pine), shore stones, reeds and wildflowers (5 Dec 2026). docs/design/world-look.md.
 

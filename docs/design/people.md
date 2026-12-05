@@ -4,7 +4,7 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 
 ## Decided (Luke, 5 Dec 2026)
 - A new person chooses: male or female, age, height, weight, hair style, hair colour and skin colour.
-- Ages 13 to 80.
+- Ages 18 to 80 (Luke, 6 Dec 2026: 18+; it was 13 to 80).
 - A couple of hair styles. Coverings are caveman style only: hide, nothing else.
 - Realistic, not low poly, and it has to stay smooth on phones.
 - Words: Claude's call, plain and on brand, icons where possible (all in content/words.json).
@@ -17,7 +17,7 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 - Still to look at: names aren't checked for rude words yet (needed before the release link goes public, with moderation and reporting).
 
 ## The choices (content/people.json)
-- Sex, age (13 to 80), height in cm (the range grows from a teen range at 13 to the adult range by 18), weight in kg (from a body mass index range of 16 to 38, so it always suits the height).
+- Sex, age (18 to 80), height in cm (the adult range; the file also keeps a teen range, used only if ages under 18 come back), weight in kg (from a body mass index range of 16 to 38, so it always suits the height).
 - Hair: Short, Long, Ponytail. Hair colours: 9 natural colours. Skin: 8 tones, light to dark.
 - Eye colour isn't chosen: the server picks one when the person is made, in realistic shares.
 - Add or change any of these in content/people.json. The server checks every new person against the same file (src/sim/people.ts), so the game and server always agree.
