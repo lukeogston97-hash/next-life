@@ -25,5 +25,8 @@
 - `npm run screens`: screenshots in Chrome at phone and computer sizes, at midday, sunset and night, plus any page errors. Run it when the look changes and look at them.
 - Add a check when adding a feature.
 
-## Testing times of day
-- On the test link, add `?time=12:00` (or any 24-hour time) to see the world at that time today, Darwin time. Only for testing: players always see the real time.
+## Testing on the links
+- `?time=12:00` (any 24-hour time): the world at that time today on the world clock. Players always see the real time.
+- `?quality=low|medium|high`: a graphics setting just for that visit.
+- `?gl=webgpu`: draw with WebGPU where the browser has it (the default is WebGL 2 for now, see docs/design/world-look.md).
+- Join them with &, like `?time=05:00&gl=webgpu`.

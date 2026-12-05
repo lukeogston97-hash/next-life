@@ -1,0 +1,397 @@
+/* Next Life's look: clean and minimal. White text and thin lines straight over the world. */
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/cormorant-garamond';
+
+:root {
+  --ink: #f1f1ec;
+  --ink-soft: rgb(241 241 236 / 0.66);
+  --line: rgb(241 241 236 / 0.28);
+  --shade: 5 9 16;
+  --pad: clamp(1.25rem, 4vw, 3.25rem);
+  --font: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  /* The name: a timeless serif, for a world where what you do stays. */
+  --name-font: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #060a12;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas.world {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 6px;
+}
+
+/* ---------- Home screen ---------- */
+
+.home {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas:
+    '. .'
+    'title .'
+    'menu version';
+  column-gap: 2rem;
+  padding: var(--pad);
+  padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+  padding-left: max(var(--pad), env(safe-area-inset-left));
+  padding-right: max(var(--pad), env(safe-area-inset-right));
+  pointer-events: none;
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.35);
+  animation: arrive 1.6s ease-out both;
+}
+
+/* A soft darkening along the bottom keeps the words readable over a bright sky or field. */
+.home::before {
+  content: '';
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 48%;
+  background: linear-gradient(to top, rgb(var(--shade) / 0.58), rgb(var(--shade) / 0));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.home.is-covered { visibility: hidden; }
+
+.home-title {
+  grid-area: title;
+  margin: 0 0 clamp(0.7rem, 1.8vh, 1.3rem);
+  font-family: var(--name-font);
+  font-weight: 500;
+  font-size: clamp(3.4rem, 9vw, 7.2rem);
+  line-height: 0.9;
+  letter-spacing: -0.012em;
+}
+
+.home-menu {
+  grid-area: menu;
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 1.05rem;
+  max-width: 40rem;
+  pointer-events: auto;
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  margin-right: clamp(1.4rem, 3vw, 2.6rem);
+}
+
+.menu-button {
+  position: relative;
+  padding: 0.35rem 0;
+  font-weight: 480;
+  font-size: 1.04rem;
+  letter-spacing: 0.005em;
+  color: var(--ink-soft);
+  transition: color 0.25s ease;
+}
+
+.menu-item.is-primary .menu-button {
+  font-weight: 640;
+  font-size: 1.16rem;
+  color: var(--ink);
+}
+
+/* A thin line grows under a button you point at. */
+.menu-button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.15rem;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+
+.menu-button:hover,
+.menu-button:focus-visible { color: var(--ink); }
+.menu-button:hover::after,
+.menu-button:focus-visible::after { transform: scaleX(1); }
+
+.menu-note {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: 0.55rem;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 450;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.menu-note.is-shown { opacity: 1; }
+
+.home-version {
+  grid-area: version;
+  align-self: end;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 450;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones held upright: the name at the top, the buttons as a list at the bottom. */
+@media (max-width: 719px), (orientation: portrait) and (max-width: 1024px) {
+  .home {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas:
+      'title'
+      '.'
+      'menu'
+      'version';
+    padding-top: max(var(--pad), env(safe-area-inset-top));
+  }
+  .home::after {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 26%;
+    background: linear-gradient(to bottom, rgb(var(--shade) / 0.42), rgb(var(--shade) / 0));
+    pointer-events: none;
+    z-index: -1;
+  }
+  .home::before { height: 58%; }
+  .home-title {
+    margin: 0.4rem 0 0;
+    font-size: clamp(3rem, 15vw, 4.8rem);
+  }
+  .home-menu {
+    flex-direction: column;
+    align-items: stretch;
+    border-top: 0;
+    padding-top: 0;
+    max-width: none;
+  }
+  .menu-item {
+    margin: 0;
+    border-top: 1px solid var(--line);
+    justify-content: space-between;
+  }
+  .menu-item:last-child { border-bottom: 1px solid var(--line); }
+  .menu-button {
+    flex: 1;
+    text-align: left;
+    padding: 0.95rem 0;
+    font-size: 1.08rem;
+  }
+  .menu-item.is-primary .menu-button { font-size: 1.22rem; }
+  .menu-button::after { display: none; }
+  .menu-note {
+    position: static;
+    margin: 0;
+    align-self: center;
+  }
+  .home-version {
+    justify-self: end;
+    margin-top: 0.9rem;
+  }
+}
+
+/* ---------- Sheets (What's new, Settings) ---------- */
+
+.sheet-shade {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: linear-gradient(to left, rgb(var(--shade) / 0.9) 0, rgb(var(--shade) / 0.78) 30rem, rgb(var(--shade) / 0.3) 100%);
+  animation: fade 0.3s ease-out both;
+}
+
+.sheet {
+  width: min(31rem, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  padding-top: max(var(--pad), env(safe-area-inset-top));
+  padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+  padding-right: max(var(--pad), env(safe-area-inset-right));
+  border-left: 1px solid var(--line);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-weight: 260;
+  font-size: clamp(1.8rem, 4vw, 2.3rem);
+  letter-spacing: -0.02em;
+}
+
+.sheet-close {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  padding: 0.4rem 0;
+}
+
+.sheet-close:hover { color: var(--ink); }
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding-top: 1.4rem;
+  scrollbar-width: none;
+}
+
+.sheet-body::-webkit-scrollbar { display: none; }
+
+@media (max-width: 719px) {
+  .sheet-shade { background: rgb(var(--shade) / 0.86); }
+  .sheet { border-left: 0; }
+}
+
+/* What's new */
+.news-key {
+  display: flex;
+  gap: 1.4rem;
+  margin: 0 0 1.6rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.news-entry h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 0.8rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.news-entry time {
+  font-size: 0.82rem;
+  font-weight: 450;
+  color: var(--ink-soft);
+}
+
+.news-entry ul {
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+}
+
+.news-entry li {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr;
+  padding: 0.5rem 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  border-top: 1px solid rgb(241 241 236 / 0.12);
+}
+
+.news-sym { color: var(--ink-soft); }
+
+/* Settings */
+.setting {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.setting legend {
+  padding: 0;
+  margin-bottom: 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.choices {
+  display: flex;
+  gap: 1.6rem;
+  flex-wrap: wrap;
+}
+
+.choice {
+  position: relative;
+  padding: 0.4rem 0;
+  font-size: 1rem;
+  font-weight: 480;
+  color: var(--ink-soft);
+}
+
+.choice::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.choice:hover { color: var(--ink); }
+.choice.is-on { color: var(--ink); font-weight: 620; }
+.choice.is-on::after { transform: scaleX(1); }
+
+@keyframes arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

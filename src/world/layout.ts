@@ -1,0 +1,125 @@
+// Where the trees, bushes and rocks are. Laid out from fixed seeds, so the same world comes out
+// every time and nothing ever moves. New kinds of thing get a seed of their own.
+import { LAND_HALF } from '../sim/land';
+import { mulberry32, noise2 } from '../sim/noise';
+
+export type TreeKind = 'oakLarge' | 'oakMedium' | 'ashMedium' | 'ashLarge' | 'oakFar' | 'ashFar' | 'bushAsh' | 'bushAspen';
+export type RockKind = 0 | 1 | 2;
+
+export interface TreeSpot { kind: TreeKind; x: number; z: number; turn: number; height: number; tint: number; far: boolean }
+export interface RockSpot { kind: RockKind; x: number; z: number; turn: number; tilt: number; size: number }
+
+const SEED_TREES = 72_115_903;
+const SEED_EDGE = 3_008_441;
+const SEED_BUSHES = 51_660_217;
+const SEED_ROCKS = 18_922_604;
+
+/** The clearing the camera drifts round: nothing tall goes in this ring. */
+export const CAMERA_RING = { inner: 17, outer: 29 };
+
+const edgeNoise = noise2(SEED_EDGE);
+/** How far out the forest starts, by direction: an uneven edge round the clearing. */
+function forestEdge(angle: number): number {
+  return 34 + 5 * edgeNoise(Math.cos(angle) * 1.3, Math.sin(angle) * 1.3);
+}
+
+function scatter(
+  seed: number,
+  count: number,
+  tries: number,
+  accept: (x: number, z: number, r: number, rand: () => number) => boolean,
+  minGap: (r: number) => number,
+  taken: { x: number; z: number }[] = [],
+): { x: number; z: number; rand: () => number }[] {
+  const rand = mulberry32(seed);
+  const out: { x: number; z: number; rand: () => number }[] = [];
+  for (let n = 0; n < tries && out.length < count; n++) {
+    const x = (rand() * 2 - 1) * (LAND_HALF - 4);
+    const z = (rand() * 2 - 1) * (LAND_HALF - 4);
+    const r = Math.hypot(x, z);
+    if (!accept(x, z, r, rand)) continue;
+    const gap = minGap(r);
+    if (taken.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < gap * gap)) continue;
+    taken.push({ x, z });
+    out.push({ x, z, rand });
+  }
+  return out;
+}
+
+export function treeSpots(): TreeSpot[] {
+  const spots: TreeSpot[] = [];
+  // The big lone tree in the middle of the clearing.
+  spots.push({ kind: 'oakLarge', x: 0.6, z: -0.8, turn: 1.1, height: 17, tint: 0.5, far: false });
+  const taken = [{ x: 0.6, z: -0.8 }];
+  const forest = scatter(
+    SEED_TREES,
+    170,
+    9000,
+    (x, z, r, rand) => {
+      if (r > LAND_HALF - 6) return false;
+      const edge = forestEdge(Math.atan2(z, x));
+      if (r < edge) return false;
+      // Thicker further in.
+      return rand() < 0.55 + 0.45 * Math.min(1, (r - edge) / 30);
+    },
+    (r) => (r < 60 ? 7.5 : 8.5),
+    taken,
+  );
+  for (const p of forest) {
+    const r = Math.hypot(p.x, p.z);
+    const far = r > 62;
+    const pick = p.rand();
+    const kind: TreeKind = far ? (pick < 0.55 ? 'oakFar' : 'ashFar') : pick < 0.45 ? 'oakMedium' : pick < 0.8 ? 'ashMedium' : 'ashLarge';
+    const base = kind === 'ashLarge' ? 17 : kind === 'oakMedium' ? 13 : 14;
+    spots.push({ kind, x: p.x, z: p.z, turn: p.rand() * Math.PI * 2, height: base * (0.82 + p.rand() * 0.36), tint: p.rand(), far });
+  }
+  // Bushes along the forest edge and a couple near the big tree.
+  const bushes = scatter(
+    SEED_BUSHES,
+    46,
+    4000,
+    (x, z, r) => {
+      if (r > 95) return false;
+      const edge = forestEdge(Math.atan2(z, x));
+      const nearTree = r > 5 && r < 11;
+      return nearTree || (r > edge - 5 && r < edge + 22);
+    },
+    () => 3.2,
+    taken,
+  );
+  for (const p of bushes) {
+    const r = Math.hypot(p.x, p.z);
+    if (r > CAMERA_RING.inner - 1 && r < CAMERA_RING.outer + 1) continue;
+    spots.push({
+      kind: p.rand() < 0.6 ? 'bushAsh' : 'bushAspen', x: p.x, z: p.z, turn: p.rand() * Math.PI * 2,
+      height: 1.5 + p.rand() * 1.4, tint: p.rand(), far: r > 62,
+    });
+  }
+  return spots;
+}
+
+export function rockSpots(): RockSpot[] {
+  const rand = mulberry32(SEED_ROCKS);
+  const rocks: RockSpot[] = [];
+  const add = (x: number, z: number, size: number) =>
+    rocks.push({ kind: Math.floor(rand() * 3) as RockKind, x, z, size, turn: rand() * Math.PI * 2, tilt: (rand() - 0.5) * 0.5 });
+  // A few round the big tree.
+  add(3.6, 2.1, 1.25);
+  add(4.6, 0.7, 0.7);
+  add(-2.9, 3.4, 0.55);
+  add(-4.2, -3.1, 0.9);
+  // Scattered in the meadow (low ones only near the camera's path).
+  for (let n = 0; n < 60 && rocks.length < 16; n++) {
+    const a = rand() * Math.PI * 2;
+    const r = 7 + rand() * 26;
+    const inRing = r > CAMERA_RING.inner && r < CAMERA_RING.outer;
+    add(Math.cos(a) * r, Math.sin(a) * r, inRing ? 0.25 + rand() * 0.3 : 0.4 + rand() * 0.8);
+  }
+  // Bigger ones in the forest.
+  for (let n = 0; n < 80 && rocks.length < 38; n++) {
+    const a = rand() * Math.PI * 2;
+    const r = 36 + rand() * 70;
+    add(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 1.8);
+  }
+  return rocks;
+}
