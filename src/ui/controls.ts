@@ -1,7 +1,9 @@
 // Controls for the playable test, the same idea on every device:
 // - computer: W A S D or the arrow keys to walk, Shift to run, the mouse to look (click the world
-//   to hand it the mouse; Escape gives it back), V to switch first and third person
-// - phone or tablet: a joystick wherever the left thumb touches, drag on the right to look
+//   to hand it the mouse; Escape gives it back), V to switch first and third person, and a click to
+//   inspect what the dot in the middle is on
+// - phone or tablet: a joystick wherever the left thumb touches, drag on the right to look, and a quick
+//   tap on something to inspect it
 import type { PlayInput } from '../world/player';
 
 export interface JoystickParts {
@@ -13,6 +15,18 @@ const MOUSE_TURN = 0.0022; // radians a pixel
 const TOUCH_TURN = 0.0055;
 const JOY_RADIUS = 56; // pixels
 const RUN_PUSH = 0.92; // a joystick pushed this far runs
+const TAP_MS = 350; // a touch this short, that hardly moves, is a tap
+const TAP_MOVE = 12; // pixels
+
+/** Where to inspect: a point on the screen, or wherever the aiming dot is. */
+export type InspectAt = { x: number; y: number } | 'aim';
+
+export interface ControlEvents {
+  onToggleView: () => void;
+  onInspect: (at: InspectAt) => void;
+  /** The world has the mouse (and the aiming dot shows), or not. */
+  onAim: (on: boolean) => void;
+}
 
 const KEYS: Record<string, [number, number]> = {
   KeyW: [0, 1],
@@ -26,7 +40,8 @@ const KEYS: Record<string, [number, number]> = {
 };
 
 /** Starts the controls on the play surface. Returns a function that stops them. */
-export function attachControls(surface: HTMLElement, input: PlayInput, joy: JoystickParts, onToggleView: () => void): () => void {
+export function attachControls(surface: HTMLElement, input: PlayInput, joy: JoystickParts, events: ControlEvents): () => void {
+  const { onToggleView, onInspect, onAim } = events;
   const held = new Set<string>();
   const keyMove = { x: 0, y: 0, run: false };
   const joyMove = { x: 0, y: 0, run: false };
@@ -71,8 +86,18 @@ export function attachControls(surface: HTMLElement, input: PlayInput, joy: Joys
 
   // Mouse: look while the world has the mouse, or by dragging where it can't have it.
   let dragging = false;
+  let mouseDown: { x: number; y: number; moved: number } | null = null;
+  let noLock = false;
   const locked = () => document.pointerLockElement === surface;
+  const onLockChange = () => onAim(locked());
+  // A click while the world has the mouse inspects what the dot is on.
+  const onMouseDown = (e: MouseEvent) => {
+    if (locked() && e.button === 0) onInspect('aim');
+  };
+  // Touches: where each started and when, to tell a tap from a drag.
+  const touches = new Map<number, { x: number; y: number; at: number; moved: number }>();
   const onMouseMove = (e: MouseEvent) => {
+    if (mouseDown) mouseDown.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
     if (!locked() && !dragging) return;
     input.turnYaw += e.movementX * MOUSE_TURN;
     input.turnPitch += e.movementY * MOUSE_TURN;
@@ -96,13 +121,24 @@ export function attachControls(surface: HTMLElement, input: PlayInput, joy: Joys
   const onPointerDown = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') {
       if (!locked()) {
+        // Where the mouse can't be handed over: drag to look, and a click that doesn't drag inspects
+        // what's under it.
+        if (noLock) {
+          mouseDown = { x: e.clientX, y: e.clientY, moved: 0 };
+          dragging = true;
+          return;
+        }
         const ask = surface.requestPointerLock?.();
-        // Some browsers can't hand over the mouse: then drag to look.
         if (!ask || typeof (ask as Promise<void>).catch !== 'function') dragging = true;
-        else (ask as Promise<void>).catch(() => (dragging = true));
+        else
+          (ask as Promise<void>).catch(() => {
+            dragging = true;
+            noLock = true;
+          });
       }
       return;
     }
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY, at: performance.now(), moved: 0 });
     try {
       surface.setPointerCapture(e.pointerId);
     } catch {
@@ -122,6 +158,8 @@ export function attachControls(surface: HTMLElement, input: PlayInput, joy: Joys
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    const touch = touches.get(e.pointerId);
+    if (touch) touch.moved = Math.max(touch.moved, Math.hypot(e.clientX - touch.x, e.clientY - touch.y));
     if (e.pointerId === joyId) {
       let dx = e.clientX - joyX;
       let dy = e.clientY - joyY;
@@ -145,9 +183,14 @@ export function attachControls(surface: HTMLElement, input: PlayInput, joy: Joys
 
   const onPointerEnd = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') {
+      if (mouseDown && mouseDown.moved < 5 && e.type === 'pointerup') onInspect({ x: e.clientX, y: e.clientY });
+      mouseDown = null;
       dragging = false;
       return;
     }
+    const touch = touches.get(e.pointerId);
+    touches.delete(e.pointerId);
+    if (touch && e.type === 'pointerup' && touch.moved < TAP_MOVE && performance.now() - touch.at < TAP_MS) onInspect({ x: e.clientX, y: e.clientY });
     if (e.pointerId === joyId) {
       joyId = null;
       joyMove.x = joyMove.y = 0;
@@ -161,6 +204,8 @@ export function attachControls(surface: HTMLElement, input: PlayInput, joy: Joys
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  document.addEventListener('pointerlockchange', onLockChange);
+  document.addEventListener('mousedown', onMouseDown);
   window.addEventListener('blur', onBlur);
   document.addEventListener('mousemove', onMouseMove);
   surface.addEventListener('pointerdown', onPointerDown);
@@ -173,6 +218,8 @@ export function attachControls(surface: HTMLElement, input: PlayInput, joy: Joys
   return () => {
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    document.removeEventListener('pointerlockchange', onLockChange);
+    document.removeEventListener('mousedown', onMouseDown);
     window.removeEventListener('blur', onBlur);
     document.removeEventListener('mousemove', onMouseMove);
     surface.removeEventListener('pointerdown', onPointerDown);

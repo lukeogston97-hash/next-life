@@ -280,6 +280,40 @@ button:focus-visible {
   width: 2.6rem;
 }
 
+/* Inspecting: a small dot to aim with while the world has the mouse, and the name of what you
+   looked at, just below where you tapped or aimed, fading after a moment. */
+.aim {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px rgb(var(--shade) / 0.35);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.seen {
+  position: fixed;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+  background: rgb(var(--shade) / 0.38);
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.seen.is-going { opacity: 0; }
+
 /* The joystick shows wherever the left thumb lands, only while it's held. */
 .joy-base,
 .joy-knob {

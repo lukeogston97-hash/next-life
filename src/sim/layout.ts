@@ -19,9 +19,13 @@ export interface TreeKindDef {
   height: number;
   far?: boolean;
   bush?: boolean;
+  /** What it is, as named in content/words.json (things): oak, pine, bush and so on. */
+  thing?: string;
+  /** Its crown, for finding what's looked at: where it sits, how wide and how tall, as shares of the height. */
+  crown?: [number, number, number];
 }
 
-export const TREE_KINDS = world.trees.kinds as Record<TreeKind, TreeKindDef>;
+export const TREE_KINDS = world.trees.kinds as unknown as Record<TreeKind, TreeKindDef>;
 
 export interface TreeSpot { kind: TreeKind; x: number; z: number; turn: number; height: number; tint: number; far: boolean }
 /** flat squashes a rock to make it lower (1 is as made). */

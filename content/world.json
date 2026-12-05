@@ -34,7 +34,7 @@
     "clearance": 1.2
   },
   "trees": {
-    "_help": "Kinds of tree and bush, and how often each grows where. preset is an EZ-Tree shape (src/world/vendor/ez-tree/presets); leaf and bark name textures in public/assets. height is metres, give or take 18%. In zones, the numbers are shares: a kind with 40 grows twice as often as one with 20. Trees keep their places when kinds change (the places come from fixed seeds).",
+    "_help": "Kinds of tree and bush, and how often each grows where. preset is an EZ-Tree shape (src/world/vendor/ez-tree/presets); leaf and bark name textures in public/assets. height is metres, give or take 18%. thing is what it is when inspected (a name in content/words.json, things); crown, if given, is its crown's shape for inspecting (where it sits, how wide, how tall, as shares of its height). In zones, the numbers are shares: a kind with 40 grows twice as often as one with 20. Trees keep their places when kinds change (the places come from fixed seeds).",
     "kinds": {
       "oak-large": {
         "preset": "Oak Large",
@@ -43,7 +43,7 @@
         "leafTint": "#e2e6d2",
         "barkTint": "#e8dcc4",
         "seed": 41,
-        "height": 17
+        "height": 17, "thing": "oak"
       },
       "oak": {
         "preset": "Oak Medium",
@@ -52,7 +52,7 @@
         "leafTint": "#dfe4cc",
         "barkTint": "#e8dcc4",
         "seed": 7,
-        "height": 13
+        "height": 13, "thing": "oak"
       },
       "ash": {
         "preset": "Ash Medium",
@@ -61,7 +61,7 @@
         "leafTint": "#f2f5e6",
         "barkTint": "#d6d2c2",
         "seed": 19,
-        "height": 14
+        "height": 14, "thing": "ash"
       },
       "ash-large": {
         "preset": "Ash Large",
@@ -70,7 +70,7 @@
         "leafTint": "#eef2de",
         "barkTint": "#d6d2c2",
         "seed": 23,
-        "height": 17
+        "height": 17, "thing": "ash"
       },
       "birch": {
         "preset": "Aspen Medium",
@@ -79,7 +79,7 @@
         "leafTint": "#e4eecf",
         "barkTint": "#f4f1ea",
         "seed": 31,
-        "height": 14
+        "height": 14, "thing": "birch"
       },
       "pine": {
         "preset": "Pine Medium",
@@ -88,7 +88,7 @@
         "leafTint": "#d4dcc4",
         "barkTint": "#e6ddd0",
         "seed": 53,
-        "height": 16
+        "height": 16, "thing": "pine", "crown": [0.6, 0.17, 0.42]
       },
       "pine-large": {
         "preset": "Pine Large",
@@ -97,7 +97,7 @@
         "leafTint": "#ccd6bd",
         "barkTint": "#e6ddd0",
         "seed": 59,
-        "height": 21
+        "height": 21, "thing": "pine", "crown": [0.6, 0.17, 0.42]
       },
       "oak-far": {
         "preset": "Oak Small",
@@ -106,7 +106,7 @@
         "leafTint": "#dfe4cc",
         "barkTint": "#e8dcc4",
         "seed": 3,
-        "height": 14,
+        "height": 14, "thing": "oak",
         "far": true
       },
       "ash-far": {
@@ -116,7 +116,7 @@
         "leafTint": "#f2f5e6",
         "barkTint": "#d6d2c2",
         "seed": 11,
-        "height": 14,
+        "height": 14, "thing": "ash",
         "far": true
       },
       "pine-far": {
@@ -126,7 +126,7 @@
         "leafTint": "#d4dcc4",
         "barkTint": "#e6ddd0",
         "seed": 61,
-        "height": 17,
+        "height": 17, "thing": "pine", "crown": [0.6, 0.17, 0.42],
         "far": true
       },
       "bush-ash": {
@@ -136,7 +136,7 @@
         "leafTint": "#e6efd8",
         "barkTint": "#bdb6a6",
         "seed": 5,
-        "height": 2.2,
+        "height": 2.2, "thing": "bush",
         "bush": true
       },
       "bush-aspen": {
@@ -146,7 +146,7 @@
         "leafTint": "#9fc27a",
         "barkTint": "#bdb6a6",
         "seed": 13,
-        "height": 2.2,
+        "height": 2.2, "thing": "bush",
         "bush": true
       },
       "bush-oak": {
@@ -156,7 +156,7 @@
         "leafTint": "#d8e2c2",
         "barkTint": "#bdb6a6",
         "seed": 17,
-        "height": 1.8,
+        "height": 1.8, "thing": "bush",
         "bush": true
       }
     },

@@ -4,10 +4,16 @@ The first playable test, 5 Dec 2026, then your own person, needs and other peopl
 
 ## Decided (Luke, 5 Dec 2026)
 - Both first and third person, switched with a button (or V). You start in third person so you see your person (docs/design/people.md).
-- Computer: W A S D to walk, mouse to look (click the world to capture the mouse, Escape lets it go), Shift to run.
-- Phone: a joystick wherever the left thumb lands, drag on the right half to look. Pushing the joystick right out runs.
+- Computer: W A S D to walk, mouse to look (click the world to capture the mouse, Escape lets it go), Shift to run, click to inspect.
+- Phone: a joystick wherever the left thumb lands, drag on the right half to look, tap to inspect. Pushing the joystick right out runs.
 - Walk the 100 m world, bump into trees and rocks, stop at the edge and at deep water, Menu goes back to the home screen (your person stays in the world).
 - Needs show as four rings top left (docs/design/needs.md). Other people are shown live (docs/design/online.md).
+
+## Inspecting (Luke, 6 Dec 2026)
+- "Inspect most items, as we will eventually be able to do something with them": trees, bushes, rocks, boulders, the pond, and the ground (grass, reeds, mud, dirt), with ferns and logs as they come.
+- Name only for now (content/words.json, things). The name shows just below where you tapped or aimed, then fades.
+- Phone: a quick tap on the thing (a touch that hardly moves). Computer: look at it and click. While the world has the mouse a small dot shows where you're aiming: the middle of the screen in first person, above your head in third person. Where a browser can't hand over the mouse, a plain click inspects what's under it.
+- Within 45 m. What's looked at is found from simple shapes round each thing (src/sim/things.ts: a trunk and a crown for a tree, a squashed ball for a rock), not the drawn shapes, so it costs nothing until you tap. Each tree kind says what it is (thing) and its crown's shape (crown) in content/world.json.
 
 ## How it works now
 - Speeds: walking 1.4 m/s, running 3.6 m/s (real human pace). Eyes at 1.62 m.
@@ -19,4 +25,4 @@ The first playable test, 5 Dec 2026, then your own person, needs and other peopl
 
 ## Still to settle
 - Whether the controls feel right on a real phone and computer (Luke to try).
-- Tapping to look at and use things comes later, with items.
+- Using things (chopping, drinking, gathering) comes later, starting from what inspecting finds.

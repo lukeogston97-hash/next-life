@@ -16,7 +16,7 @@ First built 5 Dec 2026 (v0.0.1). Luke asked for all of it in the first build, ex
 - Testing: `?time=HH:MM` on the test link shows today at that world clock time (docs/working.md). 05:00 on 5 Dec 2026 shows the crescent moon.
 
 ## Grass, trees, rocks
-- Grass blades fill a square round the camera (46 m on High) and thin out with distance. Each blade belongs to a fixed spot in the world, so moving never makes it jump. Wind rolls across it in gusts.
+- Grass blades fill a square round the camera (30 m on High) and thin out with distance. Each blade belongs to a fixed spot in the world, so moving never makes it jump. Wind rolls across it in gusts.
 - Grass varies: taller and shorter stretches, lusher and drier patches, wildflowers (white, yellow, purple and pink heads) in patches, and reeds in clumps round the pond, tall and stiff, some with dark seed heads (content/world.json, grass).
 - Grass (6 Dec 2026, Luke: too tall, looked fake and thin): short (mostly 10 to 28 cm, content/world.json grass.height) and thin (6 to 12 mm, grass.width), with about 80 to 100 blades a square metre near you. Blades are drawn within about 9 to 15 m (by graphics setting); past that the ground takes on the meadow's colour, so there's no line where the blades stop.
 - Trees and bushes are grown by EZ-Tree from its presets, drawn as instances with our own bark and leaf materials: oak, ash, birch (white bark) and pine, plus three kinds of bush. The first 12 m of forest is oak, ash and birch; further in, pines join them (content/world.json, trees: kinds and zones). Leaves sway and glow a little when looking towards the sun. Far trees are simpler.

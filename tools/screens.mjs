@@ -101,6 +101,30 @@ for (const size of sizes) {
       const before = await page.evaluate(() => window.__nl.where());
       await page.screenshot({ path: `tools/out/${name}-play.png` });
       if (size.mobile) {
+        // Inspecting: find something that isn't the ground on screen, tap it, and its name shows.
+        const target = await page.evaluate(() => {
+          for (let y = 0.15; y < 0.8; y += 0.05) {
+            for (let x = 0.1; x < 0.9; x += 0.05) {
+              const kind = window.__nl.inspect(innerWidth * x, innerHeight * y);
+              if (kind && !['grass', 'mud', 'dirt', 'reeds'].includes(kind)) return { kind, x: innerWidth * x, y: innerHeight * y };
+            }
+          }
+          return null;
+        });
+        if (!target) errors.push('inspect: nothing but ground on screen');
+        else {
+          await page.evaluate(({ x, y }) => {
+            const el = document.querySelector('.play-surface');
+            const fire = (type) => el.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true }));
+            fire('pointerdown');
+            fire('pointerup');
+          }, target);
+          await page.waitForTimeout(400);
+          const shown = await page.locator('.seen').innerText().catch(() => '');
+          console.log(`  inspect: tapped ${target.kind}, shows "${shown}"`);
+          if (shown !== (W.things[target.kind] ?? target.kind)) errors.push(`inspect: tapped ${target.kind} but it shows "${shown}"`);
+          await page.screenshot({ path: `tools/out/${name}-inspect.png` });
+        }
         await page.evaluate(async () => {
           const el = document.querySelector('.play-surface');
           const fire = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true }));

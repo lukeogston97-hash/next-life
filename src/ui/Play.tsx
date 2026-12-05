@@ -1,12 +1,20 @@
-// Playing: just the world, your needs top left, a button to switch view and Menu top right.
-// The controls themselves are in src/ui/controls.ts.
+// Playing: just the world, your needs top left, a button to switch view and Menu top right, and the
+// name of whatever you inspect. The controls themselves are in src/ui/controls.ts.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Needs as NeedValues } from '../sim/needs';
 import type { WorldView } from '../world/view';
 import type { View } from '../world/player';
-import { attachControls } from './controls';
+import { attachControls, type InspectAt } from './controls';
 import { Needs } from './Needs';
 import { W } from './words';
+
+/** How long a thing's name shows after inspecting it. */
+const SEEN_MS = 2600;
+
+/** Where the aiming dot sits: the middle of the screen, or above your head in third person. */
+function aimPoint(view: View): { x: number; y: number } {
+  return { x: window.innerWidth / 2, y: window.innerHeight * (view === 'third' ? 0.38 : 0.5) };
+}
 
 export interface PlayProps {
   world: WorldView;
@@ -24,20 +32,49 @@ export function Play(props: PlayProps) {
   const base = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(props.world.view());
+  const viewNow = useRef(view);
+  viewNow.current = view;
+  const [aiming, setAiming] = useState(false);
+  const [seen, setSeen] = useState<{ name: string; x: number; y: number; key: number; going?: boolean } | null>(null);
 
   const toggle = () => setView(props.world.toggleView());
 
+  const inspect = (at: InspectAt) => {
+    const point = at === 'aim' ? aimPoint(viewNow.current) : at;
+    const kind = props.world.inspect(point.x, point.y);
+    const names = W.things as Record<string, string>;
+    setSeen(kind ? { name: names[kind] ?? kind, ...point, key: performance.now() } : null);
+  };
+
+  // The name shows at once, then fades and goes.
+  useEffect(() => {
+    if (!seen) return;
+    const t = window.setTimeout(() => (seen.going ? setSeen(null) : setSeen({ ...seen, going: true })), seen.going ? 450 : SEEN_MS);
+    return () => window.clearTimeout(t);
+  }, [seen]);
+
   useEffect(() => {
     if (props.elsewhere) return;
-    const stop = attachControls(surface.current!, props.world.input, { base: base.current!, knob: knob.current! }, toggle);
-    return stop;
+    const stop = attachControls(surface.current!, props.world.input, { base: base.current!, knob: knob.current! }, { onToggleView: toggle, onInspect: inspect, onAim: setAiming });
+    return () => {
+      stop();
+      setAiming(false);
+    };
   }, [props.elsewhere]);
+
+  const aim = aimPoint(view);
 
   return (
     <div class="play">
       <div class="play-surface" ref={surface} />
       <div class="joy-base" ref={base} aria-hidden="true" />
       <div class="joy-knob" ref={knob} aria-hidden="true" />
+      {aiming && <div class="aim" style={{ transform: `translate(${aim.x}px, ${aim.y}px)` }} aria-hidden="true" />}
+      {seen && (
+        <p class={`seen${seen.going ? ' is-going' : ''}`} key={seen.key} style={{ transform: `translate(${seen.x}px, ${seen.y}px) translate(-50%, 0.85rem)` }} role="status">
+          {seen.name}
+        </p>
+      )}
       <Needs read={props.readNeeds} />
       <div class="play-top">
         <button type="button" class="play-view" onClick={toggle} aria-label={W.play.switchView} title={W.play.switchViewKey}>

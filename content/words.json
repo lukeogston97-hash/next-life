@@ -51,6 +51,24 @@
     "elsewhere": "Playing on another device",
     "playHere": "Play here"
   },
+  "things": {
+    "_help": "What things are called when you inspect them (tap on a phone, look and click on a computer). The kinds come from content/world.json (trees.kinds thing) and src/sim/things.ts.",
+    "oak": "Oak",
+    "ash": "Ash",
+    "birch": "Birch",
+    "pine": "Pine",
+    "fir": "Fir",
+    "bush": "Bush",
+    "fern": "Fern",
+    "rock": "Rock",
+    "boulder": "Boulder",
+    "log": "Fallen log",
+    "pond": "Pond",
+    "reeds": "Reeds",
+    "grass": "Grass",
+    "mud": "Mud",
+    "dirt": "Dirt"
+  },
   "death": {
     "title": "Your life has ended",
     "causes": { "thirst": "Died of thirst", "hunger": "Died of hunger", "energy": "Died of exhaustion", "health": "Died" },
