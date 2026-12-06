@@ -7,10 +7,15 @@
 //                  (&follow=walk or &follow=run keeps the camera beside one of them, &near=1 closer,
 //                  &front=1 from in front)
 //   ?look=pond     standing at the pond's edge
+//   ?look=forest   standing in the forest, looking further in
+//   ?look=edge     standing in the meadow, looking at the forest's edge
+//   ?look=floor    in the forest, looking at a fallen log on the forest floor
+//   ?look=at&from=x,z&to=x,z   standing anywhere (eye height), looking towards a spot
 //   &nograss=1     hides the grass, to see feet
 //   &film=1        people only move when window.__nlFilm(seconds) is called (for frame-by-frame checks)
 import * as THREE from 'three/webgpu';
 import { WATER_LEVEL, heightAt } from '../sim/land';
+import { logSpots, treeSpots } from '../sim/layout';
 import { defaultLook, type Look } from '../sim/people';
 import { Person } from './people/person';
 
@@ -27,7 +32,8 @@ const RUN_SPEED = 3.6;
 export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, ground: (x: number, z: number) => number = heightAt, search = location.search): Promise<CheckViews> {
   const params = new URLSearchParams(search);
   const lineupMode = params.get('lineup');
-  const pond = params.get('look') === 'pond';
+  const look = params.get('look');
+  const pond = look === 'pond';
   const follow = params.get('follow');
   const near = params.get('near') ? 1.9 : 4.2;
   const front = !!params.get('front');
@@ -70,6 +76,8 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, groun
     });
   }
 
+  const spot = look === 'at' ? [...(params.get('from') ?? '0,0').split(','), ...(params.get('to') ?? '0,-10').split(',')].map(Number) : null;
+  const log = look === 'floor' ? logSpots().reduce((a, b) => (Math.hypot(a.x + 41, a.z - 6) < Math.hypot(b.x + 41, b.z - 6) ? a : b)) : null;
   const aim = (cam: THREE.PerspectiveCamera, aspect: number, fov: number, from: THREE.Vector3Tuple, to: THREE.Vector3Tuple) => {
     cam.fov = fov;
     cam.aspect = aspect;
@@ -81,6 +89,27 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, groun
   return {
     placeCamera(cam, aspect) {
       if (pond) aim(cam, aspect, 55, [-3.5, heightAt(-3.5, 9.8) + 1.65, 9.8], [1.5, WATER_LEVEL + 0.4, -2]);
+      else if (look === 'forest') aim(cam, aspect, 60, [-41, ground(-41, 6) + 1.65, 6], [-60, ground(-60, 2) + 3, 2]);
+      else if (look === 'edge') aim(cam, aspect, 60, [-18, ground(-18, 8) + 1.65, 8], [-40, ground(-40, 4) + 4, 4]);
+      else if (look === 'floor' && log) {
+        // Side on to the log nearest the forest view, a few metres back, where no trunk is in the way.
+        const clear = (x: number, z: number) => !treeSpots().some((t) => Math.hypot(t.x - x, t.z - z) < 1.6);
+        let x = log.x - Math.sin(log.turn) * 5.5;
+        let z = log.z + Math.cos(log.turn) * 5.5;
+        for (const away of [5.5, -5.5, 7, -7, 4.5, -4.5]) {
+          const tx = log.x - Math.sin(log.turn) * away;
+          const tz = log.z + Math.cos(log.turn) * away;
+          if (clear(tx, tz)) {
+            x = tx;
+            z = tz;
+            break;
+          }
+        }
+        aim(cam, aspect, 60, [x, ground(x, z) + 1.65, z], [log.x, ground(log.x, log.z) + 0.5, log.z]);
+      } else if (look === 'at' && spot) {
+        const [fx, fz, tx, tz] = spot;
+        aim(cam, aspect, 60, [fx, ground(fx, fz) + 1.65, fz], [tx, ground(tx, tz) + 1.5, tz]);
+      }
       else if (walkers.length && follow) {
         const w = walkers[follow === 'run' ? 1 : 0];
         const g = ground(w.x, w.z);

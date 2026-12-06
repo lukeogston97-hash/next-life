@@ -34,7 +34,7 @@
     "clearance": 1.2
   },
   "trees": {
-    "_help": "Kinds of tree and bush, and how often each grows where. preset is an EZ-Tree shape (src/world/vendor/ez-tree/presets); leaf and bark name textures in public/assets. height is metres, give or take 18%. thing is what it is when inspected (a name in content/words.json, things); crown, if given, is its crown's shape for inspecting (where it sits, how wide, how tall, as shares of its height). In zones, the numbers are shares: a kind with 40 grows twice as often as one with 20. Trees keep their places when kinds change (the places come from fixed seeds).",
+    "_help": "Kinds of tree and bush, and how often each grows where. preset is an EZ-Tree shape (src/world/vendor/ez-tree/presets); tune changes that shape (any of EZ-Tree's settings); simple, if given, is the simpler shape used for trees away from you (otherwise one is made). leaf and bark name textures in public/assets. height is metres, give or take 18%. thing is what it is when inspected (a name in content/words.json, things); crown, if given, is its crown's shape for inspecting (where it sits, how wide, how tall, as shares of its height). In zones, the numbers are shares: a kind with 40 grows twice as often as one with 20. Trees keep their places when kinds change (the places come from fixed seeds). barkTint and leafTint colour the textures (they multiply, so an odd looking colour can be right), and barkLight and leafLight make them lighter.",
     "kinds": {
       "oak-large": {
         "preset": "Oak Large",
@@ -43,101 +43,192 @@
         "leafTint": "#e2e6d2",
         "barkTint": "#e8dcc4",
         "seed": 41,
-        "height": 17, "thing": "oak"
+        "height": 17,
+        "thing": "oak"
       },
       "oak": {
         "preset": "Oak Medium",
         "leaf": "oak",
         "bark": "oak",
-        "leafTint": "#dfe4cc",
-        "barkTint": "#e8dcc4",
+        "leafTint": "#d6dcc2",
+        "barkTint": "#e0d4bc",
         "seed": 7,
-        "height": 13, "thing": "oak"
+        "height": 15,
+        "thing": "oak"
       },
       "ash": {
         "preset": "Ash Medium",
         "leaf": "ash",
         "bark": "oak",
-        "leafTint": "#f2f5e6",
+        "leafTint": "#e4e9d6",
         "barkTint": "#d6d2c2",
         "seed": 19,
-        "height": 14, "thing": "ash"
-      },
-      "ash-large": {
-        "preset": "Ash Large",
-        "leaf": "ash",
-        "bark": "oak",
-        "leafTint": "#eef2de",
-        "barkTint": "#d6d2c2",
-        "seed": 23,
-        "height": 17, "thing": "ash"
+        "height": 16,
+        "thing": "ash"
       },
       "birch": {
         "preset": "Aspen Medium",
         "leaf": "aspen",
         "bark": "birch",
-        "leafTint": "#e4eecf",
+        "leafTint": "#dbe6c6",
         "barkTint": "#f4f1ea",
         "seed": 31,
-        "height": 14, "thing": "birch"
+        "height": 16,
+        "thing": "birch"
       },
       "pine": {
         "preset": "Pine Medium",
         "leaf": "pine",
         "bark": "pine",
-        "leafTint": "#d4dcc4",
-        "barkTint": "#e6ddd0",
+        "leafTint": "#bda4ff",
+        "barkTint": "#ddfeff",
         "seed": 53,
-        "height": 16, "thing": "pine", "crown": [0.6, 0.17, 0.42]
+        "height": 21,
+        "thing": "pine",
+        "crown": [0.6, 0.17, 0.42],
+        "tune": {
+          "branch": {
+            "sections": {
+              "1": 5
+            },
+            "segments": {
+              "1": 4
+            },
+            "start": {
+              "1": 0.4
+            }
+          },
+          "leaves": {
+            "count": 22
+          },
+          "bark": {
+            "textureScale": {
+              "x": 2,
+              "y": 0.5
+            }
+          }
+        },
+        "barkLight": 2.4,
+        "leafLight": 2.6
       },
-      "pine-large": {
+      "fir": {
         "preset": "Pine Large",
         "leaf": "pine",
-        "bark": "pine",
-        "leafTint": "#ccd6bd",
-        "barkTint": "#e6ddd0",
-        "seed": 59,
-        "height": 21, "thing": "pine", "crown": [0.6, 0.17, 0.42]
-      },
-      "oak-far": {
-        "preset": "Oak Small",
-        "leaf": "oak",
         "bark": "oak",
-        "leafTint": "#dfe4cc",
-        "barkTint": "#e8dcc4",
-        "seed": 3,
-        "height": 14, "thing": "oak",
-        "far": true
+        "leafTint": "#bda4ff",
+        "barkTint": "#fff4ea",
+        "seed": 71,
+        "height": 27,
+        "thing": "fir",
+        "crown": [0.68, 0.12, 0.32],
+        "tune": {
+          "branch": {
+            "children": {
+              "0": 96
+            },
+            "length": {
+              "1": 21
+            },
+            "start": {
+              "1": 0.44
+            },
+            "angle": {
+              "1": 112
+            },
+            "sections": {
+              "0": 12,
+              "1": 4
+            },
+            "segments": {
+              "0": 8,
+              "1": 3
+            }
+          },
+          "leaves": {
+            "count": 14,
+            "size": 2.9,
+            "angle": 22
+          },
+          "bark": {
+            "textureScale": {
+              "x": 2,
+              "y": 0.5
+            }
+          }
+        },
+        "barkLight": 1.8,
+        "leafLight": 2.6
       },
-      "ash-far": {
-        "preset": "Ash Small",
-        "leaf": "ash",
-        "bark": "oak",
-        "leafTint": "#f2f5e6",
-        "barkTint": "#d6d2c2",
-        "seed": 11,
-        "height": 14, "thing": "ash",
-        "far": true
-      },
-      "pine-far": {
+      "fir-young": {
         "preset": "Pine Small",
         "leaf": "pine",
         "bark": "pine",
-        "leafTint": "#d4dcc4",
-        "barkTint": "#e6ddd0",
-        "seed": 61,
-        "height": 17, "thing": "pine", "crown": [0.6, 0.17, 0.42],
-        "far": true
+        "leafTint": "#bda4ff",
+        "leafLight": 2.6,
+        "barkTint": "#ddfeff",
+        "barkLight": 2.4,
+        "seed": 113,
+        "height": 3.2,
+        "thing": "fir",
+        "crown": [0.5, 0.3, 0.45],
+        "tune": {
+          "branch": {
+            "children": {
+              "0": 70
+            },
+            "length": {
+              "1": 15
+            },
+            "start": {
+              "1": 0.08
+            },
+            "angle": {
+              "1": 102
+            },
+            "gnarliness": {
+              "0": 0.02,
+              "1": 0.05
+            },
+            "sections": {
+              "0": 8,
+              "1": 4
+            },
+            "segments": {
+              "0": 6,
+              "1": 3
+            }
+          },
+          "leaves": {
+            "count": 18,
+            "size": 2.2,
+            "angle": 25
+          }
+        }
       },
       "bush-ash": {
         "preset": "Bush 1",
         "leaf": "ash",
         "bark": "oak",
-        "leafTint": "#e6efd8",
+        "leafTint": "#d8e3c8",
         "barkTint": "#bdb6a6",
         "seed": 5,
-        "height": 2.2, "thing": "bush",
-        "bush": true
+        "height": 2.2,
+        "bush": true,
+        "thing": "bush",
+        "tune": {
+          "branch": {
+            "sections": {
+              "1": 4,
+              "2": 4,
+              "3": 3
+            },
+            "segments": {
+              "1": 3,
+              "2": 3,
+              "3": 3
+            }
+          }
+        }
       },
       "bush-aspen": {
         "preset": "Bush 2",
@@ -146,63 +237,126 @@
         "leafTint": "#9fc27a",
         "barkTint": "#bdb6a6",
         "seed": 13,
-        "height": 2.2, "thing": "bush",
-        "bush": true
+        "height": 2.2,
+        "bush": true,
+        "thing": "bush",
+        "tune": {
+          "branch": {
+            "sections": {
+              "1": 4,
+              "2": 4,
+              "3": 3
+            },
+            "segments": {
+              "1": 3,
+              "2": 3,
+              "3": 3
+            }
+          }
+        }
       },
       "bush-oak": {
         "preset": "Bush 3",
         "leaf": "oak",
         "bark": "oak",
-        "leafTint": "#d8e2c2",
+        "leafTint": "#d0dbba",
         "barkTint": "#bdb6a6",
         "seed": 17,
-        "height": 1.8, "thing": "bush",
-        "bush": true
+        "height": 1.8,
+        "bush": true,
+        "thing": "bush",
+        "tune": {
+          "branch": {
+            "sections": {
+              "1": 4,
+              "2": 4,
+              "3": 3
+            },
+            "segments": {
+              "1": 3,
+              "2": 3,
+              "3": 3
+            }
+          }
+        }
       }
     },
     "zones": {
       "edge": {
-        "_help": "The first 12 m of forest round the clearing.",
-        "oak": 40,
-        "ash": 28,
-        "ash-large": 12,
-        "birch": 20
+        "_help": "The first 12 m of forest round the clearing: firs and pines with birch, ash and oak among them.",
+        "fir": 30,
+        "pine": 16,
+        "birch": 22,
+        "ash": 14,
+        "oak": 14
       },
       "deep": {
-        "_help": "Further in, to the edge of the world and beyond.",
-        "oak": 26,
-        "ash": 16,
-        "ash-large": 10,
-        "birch": 10,
-        "pine": 24,
-        "pine-large": 14
+        "_help": "Further in: mostly tall firs and pines, the odd birch.",
+        "fir": 52,
+        "pine": 26,
+        "birch": 12,
+        "ash": 5,
+        "oak": 5
       },
       "far": {
-        "_help": "Far past the edge of the world, drawn simpler.",
-        "oak-far": 40,
-        "ash-far": 26,
-        "pine-far": 34
+        "_help": "Past the edge of the world: firs and pines.",
+        "fir": 58,
+        "pine": 30,
+        "birch": 12
       }
     },
     "bushes": {
       "bush-ash": 45,
       "bush-aspen": 30,
       "bush-oak": 25
+    },
+    "undergrowth": {
+      "_help": "Bushes and young firs among the trees, near where people can go: how many to try for, at least gap metres apart (and from trees), height as shares of each kind's height, and the shares of each kind.",
+      "count": 240,
+      "gap": 2.6,
+      "height": [0.55, 1.1],
+      "kinds": {
+        "fir-young": 40,
+        "bush-aspen": 40,
+        "bush-oak": 10,
+        "bush-ash": 10
+      }
+    },
+    "density": {
+      "_help": "How close trees grow (metres between them, at least) in the forest near the clearing and further out, and how many to try for.",
+      "near": 5.4,
+      "far": 6.5,
+      "count": 560
     }
   },
+  "ferns": {
+    "_help": "Ferns on the forest floor. count is how many (more costs more to draw near you), in patches about patch metres across; size is how big (1 is fronds about a metre long); beyond is how far past the world's edge they go.",
+    "count": 6500,
+    "patch": 9,
+    "size": [0.8, 1.5],
+    "beyond": 14
+  },
+  "logs": {
+    "_help": "Fallen trees on the forest floor: how many, how long and how thick (metres).",
+    "count": 34,
+    "length": [3, 7.5],
+    "thick": [0.3, 0.66]
+  },
   "rocks": {
-    "_help": "Stones along the pond's edge (on top of the rocks in the meadow and the forest). size is metres across.",
+    "_help": "Stones along the pond's edge, and boulders in the forest (on top of the rocks in the meadow and the forest further out). size is metres across.",
     "shore": {
       "count": 18,
       "seed": 40213,
-      "size": [
-        0.14,
-        0.5
-      ]
+      "size": [0.14, 0.5]
+    },
+    "forest": {
+      "_help": "Boulders among the trees where people can reach them: how many, and how big (metres across).",
+      "count": 26,
+      "size": [0.9, 2.6]
     }
   },
   "grass": {
-"_help": "The meadow's grass: many thin blades near you (Settings, Graphics, sets how many and how far), the ground carrying on beyond. height and width are metres: most blades are between the two, with taller and shorter stretches. Reeds grow in a band round the pond, taller and darker. Flowers are a small share of blades with a coloured head, in patches, standing a little above the grass.",
+    "_help": "The meadow's grass: many thin blades near you (Settings, Graphics, sets how many and how far), the ground carrying on beyond. height and width are metres: most blades are between the two, with taller and shorter stretches. Reeds grow in a band round the pond, taller and darker. Flowers are a small share of blades with a coloured head, in patches, standing a little above the grass.",
     "height": [0.1, 0.28],
     "width": [0.006, 0.012],
     "reeds": {
@@ -212,12 +366,7 @@
     },
     "flowers": {
       "share": 0.05,
-      "colours": [
-        "#f2efe6",
-        "#e9c84b",
-        "#a58ad0",
-        "#e8a6b8"
-      ]
+      "colours": ["#f2efe6", "#e9c84b", "#a58ad0", "#e8a6b8"]
     }
   }
 }

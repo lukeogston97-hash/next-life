@@ -2,15 +2,19 @@
 // finding what a tap or a click points at. Kinds are named in content/words.json (things). Plain
 // TypeScript, so the server can share it when players can do things with them.
 import { WATER_LEVEL, bareAt, heightAt, pondReach, reedsAt } from './land';
-import { TREE_KINDS, type RockSpot, type TreeSpot } from './layout';
+import { TREE_KINDS, forestAt, logPose, type FernSpot, type LogSpot, type RockSpot, type TreeSpot } from './layout';
 
 /** A kind of thing, as named in content/words.json (things): oak, pine, bush, rock, pond and so on. */
 export type ThingKind = string;
 
-/** Rough shapes round things: a trunk (an upright cylinder) or a ball squashed or stretched up and down. */
+/**
+ * Rough shapes round things: a trunk (an upright cylinder), a ball squashed or stretched up and down,
+ * or a log (a rod with round ends, lying any way).
+ */
 export type Shape =
   | { type: 'trunk'; x: number; z: number; r: number; bottom: number; top: number }
-  | { type: 'ball'; x: number; y: number; z: number; r: number; ry: number };
+  | { type: 'ball'; x: number; y: number; z: number; r: number; ry: number }
+  | { type: 'log'; ax: number; ay: number; az: number; bx: number; by: number; bz: number; r: number };
 
 export interface Thing {
   kind: ThingKind;
@@ -22,9 +26,23 @@ export const BOULDER = 1.2;
 /** The furthest away a thing can be looked at, in metres. */
 export const LOOK_RANGE = 45;
 
-/** The things in the world: trees, bushes and rocks from the layout (src/sim/layout.ts). */
-export function thingsFrom(trees: readonly TreeSpot[], rocks: readonly RockSpot[], groundAt = heightAt): Thing[] {
+/** The things in the world: trees, bushes, rocks, ferns and logs from the layout (src/sim/layout.ts). */
+export function thingsFrom(
+  trees: readonly TreeSpot[],
+  rocks: readonly RockSpot[],
+  groundAt = heightAt,
+  ferns: readonly FernSpot[] = [],
+  logs: readonly LogSpot[] = [],
+): Thing[] {
   const out: Thing[] = [];
+  for (const l of logs) {
+    const p = logPose(l, groundAt);
+    out.push({ kind: 'log', shapes: [{ type: 'log', ax: p.ax, ay: p.ay, az: p.az, bx: p.bx, by: p.by, bz: p.bz, r: Math.max(p.ra, p.rb) }] });
+  }
+  for (const f of ferns) {
+    const g = groundAt(f.x, f.z);
+    out.push({ kind: 'fern', shapes: [{ type: 'ball', x: f.x, y: g + 0.25 * f.size, z: f.z, r: 0.62 * f.size, ry: 0.32 * f.size }] });
+  }
   for (const t of trees) {
     const def = TREE_KINDS[t.kind];
     if (!def) continue;
@@ -54,8 +72,42 @@ export interface Ray {
   dz: number;
 }
 
+/** How far along the ray it first meets a log, or Infinity (a capsule: a rod with round ends). */
+function meetsLog(ray: Ray, s: Extract<Shape, { type: 'log' }>): number {
+  const bax = s.bx - s.ax;
+  const bay = s.by - s.ay;
+  const baz = s.bz - s.az;
+  const oax = ray.x - s.ax;
+  const oay = ray.y - s.ay;
+  const oaz = ray.z - s.az;
+  const baba = bax * bax + bay * bay + baz * baz;
+  const bard = bax * ray.dx + bay * ray.dy + baz * ray.dz;
+  const baoa = bax * oax + bay * oay + baz * oaz;
+  const rdoa = ray.dx * oax + ray.dy * oay + ray.dz * oaz;
+  const oaoa = oax * oax + oay * oay + oaz * oaz;
+  const a = baba - bard * bard;
+  const b = baba * rdoa - baoa * bard;
+  const c = baba * oaoa - baoa * baoa - s.r * s.r * baba;
+  const h = b * b - a * c;
+  if (h < 0) return Infinity;
+  const t = (-b - Math.sqrt(h)) / Math.max(a, 1e-9);
+  const y = baoa + t * bard;
+  // The rod itself.
+  if (y > 0 && y < baba) return t >= 0 ? t : Infinity;
+  // One of the round ends.
+  const ox = y <= 0 ? oax : ray.x - s.bx;
+  const oy = y <= 0 ? oay : ray.y - s.by;
+  const oz = y <= 0 ? oaz : ray.z - s.bz;
+  const b2 = ray.dx * ox + ray.dy * oy + ray.dz * oz;
+  const h2 = b2 * b2 - (ox * ox + oy * oy + oz * oz - s.r * s.r);
+  if (h2 <= 0) return Infinity;
+  const end = -b2 - Math.sqrt(h2);
+  return end >= 0 ? end : Infinity;
+}
+
 /** How far along the ray it first meets the shape, or Infinity if it doesn't. */
 function meets(ray: Ray, s: Shape): number {
+  if (s.type === 'log') return meetsLog(ray, s);
   if (s.type === 'ball') {
     // Stretch the world so the ball is round, then meet a sphere (distances along the ray don't change).
     const k = s.r / s.ry;
@@ -155,9 +207,9 @@ export function lookAlong(ray: Ray, things: readonly Thing[], groundAt = heightA
   return { kind, distance: best, x, y, z };
 }
 
-/** What the ground is at a spot: reeds, mud by the water, bare dirt, or grass. */
+/** What the ground is at a spot: reeds, mud by the water, bare dirt, the forest floor, or grass. */
 export function groundKind(x: number, z: number): ThingKind {
   if (reedsAt(x, z) > 0.45) return 'reeds';
   if (bareAt(x, z) > 0.5) return pondReach(x, z) < 1.15 ? 'mud' : 'dirt';
-  return 'grass';
+  return forestAt(x, z) > 0.5 ? 'litter' : 'grass';
 }

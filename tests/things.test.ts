@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import words from '../content/words.json';
 import { POND, WATER_LEVEL, heightAt } from '../src/sim/land';
-import { BIG_TREE, TREE_KINDS, rockSpots, treeSpots } from '../src/sim/layout';
+import { BIG_TREE, TREE_KINDS, logPose, logSpots, rockSpots, treeSpots } from '../src/sim/layout';
 import { BOULDER, groundKind, lookAlong, thingsFrom, type Ray } from '../src/sim/things';
 
-const things = thingsFrom(treeSpots(), rockSpots());
+const things = thingsFrom(treeSpots(), rockSpots(), heightAt, [], logSpots());
 const names = words.things as Record<string, string>;
 
 /** A ray from a point towards another. */
@@ -54,8 +54,30 @@ describe('inspecting', () => {
     }
   });
 
+  it('sees a fallen log from above and from the side, and not past its end', () => {
+    const logs = logSpots();
+    expect(logs.length).toBeGreaterThan(10);
+    const l = logs[0];
+    const p = logPose(l, heightAt);
+    const mx = (p.ax + p.bx) / 2;
+    const my = (p.ay + p.by) / 2;
+    const mz = (p.az + p.bz) / 2;
+    expect(lookAlong(ray([mx + 0.3, my + 1.6, mz + 0.3], [mx, my, mz]), things)?.kind).toBe('log');
+    // Side on, from 3 m away across it.
+    const sx = -Math.sin(l.turn);
+    const sz = Math.cos(l.turn);
+    expect(lookAlong(ray([mx + sx * 3, my + 0.6, mz + sz * 3], [mx, my, mz]), things)?.kind).toBe('log');
+    // Along the ground well past one end, it's the forest floor, not the log.
+    const ex = p.bx + Math.cos(l.turn) * 2;
+    const ez = p.bz + Math.sin(l.turn) * 2;
+    const g = heightAt(ex, ez);
+    expect(lookAlong(ray([ex + sx * 0.5, g + 1.6, ez + sz * 0.5], [ex, g, ez]), things)?.kind).not.toBe('log');
+  });
+
   it('has a name for everything that can be seen', () => {
     for (const k of Object.values(TREE_KINDS)) expect(names[k.thing ?? ''], `content/words.json things.${k.thing}`).toBeTruthy();
-    for (const k of ['rock', 'boulder', 'pond', 'grass', 'reeds', 'mud', 'dirt']) expect(names[k], k).toBeTruthy();
+    for (const k of ['rock', 'boulder', 'pond', 'grass', 'reeds', 'mud', 'dirt', 'log', 'fern']) expect(names[k], k).toBeTruthy();
+    // Tapping the forest floor shows nothing (Luke, 6 Dec 2026).
+    expect(names.litter).toBeUndefined();
   });
 });

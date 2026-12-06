@@ -2,13 +2,13 @@
 // water, facing the pond (content/world.json, spawn). Plain TypeScript: the server picks the spot.
 import world from '../../content/world.json';
 import { POND, pondReach } from './land';
-import { rockSpots, solidsFrom, treeSpots } from './layout';
+import { logSpots, rockSpots, solidsFrom, treeSpots } from './layout';
 import type { Solid } from './walk';
 
 let solids: Solid[] | null = null;
 /** Everything solid in the world (worked out once). */
 export function worldSolids(): Solid[] {
-  return (solids ??= solidsFrom(treeSpots(), rockSpots()));
+  return (solids ??= solidsFrom(treeSpots(), rockSpots(), logSpots()));
 }
 
 /** A starting spot and the way to face, from a random number source. */

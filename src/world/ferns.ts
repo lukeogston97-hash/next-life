@@ -1,0 +1,137 @@
+// Ferns: clumps of arching fronds on the forest floor (src/sim/layout.ts, fernSpots), drawn only near
+// the camera, where they can be seen. The frond texture is drawn by tools/plants/fern.py.
+import * as THREE from 'three/webgpu';
+import { T } from './tsl';
+import type { FernSpot } from '../sim/layout';
+import { mulberry32 } from '../sim/noise';
+import type { SkyUniforms } from './sky';
+
+const { cameraPosition, clamp, dot, mix, normalize, positionLocal, positionWorld, pow, sin, texture, time, uv, vec3 } = T;
+
+/** One clump of fronds round a middle, arching out and down. Sizes are for fronds about a metre long. */
+function clumpGeometry(seed: number, fronds: number, spread: number): THREE.BufferGeometry {
+  const rand = mulberry32(seed);
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const index: number[] = [];
+  const along = 7;
+  for (let f = 0; f < fronds; f++) {
+    const length = 0.78 + rand() * 0.32;
+    const width = length * 0.5;
+    const turn = (f / fronds) * Math.PI * 2 + (rand() - 0.5) * 0.7;
+    const out = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
+    const side = new THREE.Vector3(-out.z, 0, out.x);
+    // Rises steeply from the middle, then arches over towards the ground.
+    const rise = 1.2 + rand() * 0.2 - spread * 0.3;
+    const droop = 0.95 + rand() * 0.45 + spread * 0.3;
+    const at = new THREE.Vector3().addScaledVector(out, 0.04);
+    const base = pos.length / 3;
+    for (let k = 0; k <= along; k++) {
+      const s = k / along;
+      const angle = rise - droop * s ** 1.4;
+      // The frond's middle line, and a slight fold along it so it catches the light.
+      const dir = new THREE.Vector3().addScaledVector(out, Math.cos(angle)).setY(Math.sin(angle));
+      if (k > 0) at.addScaledVector(dir, length / along);
+      const fold = width * 0.07 * Math.sin(Math.PI * Math.min(1, s * 1.3));
+      for (let c = 0; c < 3; c++) {
+        const across = (c - 1) * 0.5;
+        const p = at.clone().addScaledVector(side, across * width);
+        p.y += c === 1 ? fold : 0;
+        pos.push(p.x, p.y, p.z);
+        uvs.push(c / 2, s);
+      }
+    }
+    for (let k = 0; k < along; k++) {
+      for (let c = 0; c < 2; c++) {
+        const a = base + k * 3 + c;
+        const b = a + 1;
+        const d = a + 3;
+        const e = b + 3;
+        index.push(a, b, d, b, e, d);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function fernMaterial(frond: THREE.Texture, sky: SkyUniforms): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8, metalness: 0, alphaTest: 0.5 });
+  const leaf = texture(frond, uv());
+  // Darker low in the clump, where the fronds shade each other.
+  const col = leaf.rgb.mul(mix(0.55, 1.05, uv().y));
+  mat.colorNode = col;
+  mat.opacityNode = leaf.a;
+  // A gentle sway, more at the tips.
+  const p = positionLocal;
+  const phase = dot(positionWorld.xz, T.vec2(0.7, 1.3));
+  const tip = uv().y.mul(uv().y);
+  mat.positionNode = p.add(vec3(sin(time.mul(1.3).add(phase)), 0, sin(time.mul(1.1).add(phase.mul(1.4)))).mul(tip.mul(0.035)));
+  // Light through the fronds when looking towards the sun.
+  const view = normalize(positionWorld.sub(cameraPosition));
+  const through = pow(clamp(dot(view, normalize(sky.sunDir)), 0.0, 1.0), 3.0).mul(0.2);
+  mat.emissiveNode = sky.sunLight.mul(col).mul(through);
+  return mat;
+}
+
+export interface Ferns {
+  group: THREE.Group;
+  /** Draws the ferns near the camera (cheap to call every frame: it only works when the camera has moved). */
+  update(camera: THREE.Vector3): void;
+}
+
+/** range: ferns closer than this to the camera are drawn (metres). */
+export function makeFerns(spots: readonly FernSpot[], frond: THREE.Texture, sky: SkyUniforms, range: number, groundAt: (x: number, z: number) => number): Ferns {
+  const group = new THREE.Group();
+  group.name = 'ferns';
+  const material = fernMaterial(frond, sky);
+  const kinds = [clumpGeometry(7, 9, 0), clumpGeometry(11, 12, 1)].map((geo, kind) => {
+    const list = spots.filter((s) => s.kind === kind);
+    const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    mesh.count = 0;
+    group.add(mesh);
+    // Each fern's place, worked out once.
+    const up = new THREE.Vector3(0, 1, 0);
+    const placed = list.map((s) => ({
+      spot: s,
+      matrix: new THREE.Matrix4().compose(
+        new THREE.Vector3(s.x, groundAt(s.x, s.z) - 0.03, s.z),
+        new THREE.Quaternion().setFromAxisAngle(up, s.turn),
+        new THREE.Vector3(s.size, s.size * (0.85 + s.tint * 0.3), s.size),
+      ),
+      tint: new THREE.Color(0.9 + s.tint * 0.3, 0.9 + s.tint * 0.2, 0.55 + (1 - s.tint) * 0.2),
+    }));
+    return { mesh, placed };
+  });
+
+  const last = new THREE.Vector3(1e9, 0, 0);
+  return {
+    group,
+    update(camera) {
+      if ((camera.x - last.x) ** 2 + (camera.z - last.z) ** 2 < 4) return;
+      last.copy(camera);
+      const reach = range * range;
+      for (const { mesh, placed } of kinds) {
+        let n = 0;
+        for (const p of placed) {
+          if ((p.spot.x - camera.x) ** 2 + (p.spot.z - camera.z) ** 2 > reach) continue;
+          mesh.setMatrixAt(n, p.matrix);
+          mesh.setColorAt(n, p.tint);
+          n++;
+        }
+        mesh.count = n;
+        mesh.visible = n > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.computeBoundingSphere();
+      }
+    },
+  };
+}

@@ -19,11 +19,24 @@ First built 5 Dec 2026 (v0.0.1). Luke asked for all of it in the first build, ex
 - Grass blades fill a square round the camera (30 m on High) and thin out with distance. Each blade belongs to a fixed spot in the world, so moving never makes it jump. Wind rolls across it in gusts.
 - Grass varies: taller and shorter stretches, lusher and drier patches, wildflowers (white, yellow, purple and pink heads) in patches, and reeds in clumps round the pond, tall and stiff, some with dark seed heads (content/world.json, grass).
 - Grass (6 Dec 2026, Luke: too tall, looked fake and thin): short (mostly 10 to 28 cm, content/world.json grass.height) and thin (6 to 12 mm, grass.width), with about 80 to 100 blades a square metre near you. Blades are drawn within about 9 to 15 m (by graphics setting); past that the ground takes on the meadow's colour, so there's no line where the blades stop.
-- Trees and bushes are grown by EZ-Tree from its presets, drawn as instances with our own bark and leaf materials: oak, ash, birch (white bark) and pine, plus three kinds of bush. The first 12 m of forest is oak, ash and birch; further in, pines join them (content/world.json, trees: kinds and zones). Leaves sway and glow a little when looking towards the sun. Far trees are simpler.
+- Trees and bushes are grown by EZ-Tree from its presets, drawn as instances with our own bark and leaf materials: fir, pine, birch (white bark), ash and oak, young firs, plus three kinds of bush (content/world.json, trees: kinds and zones). Leaves sway and glow a little when looking towards the sun.
 - Rocks are three scanned-style rocks, partly sunk into the ground, and flatter stones along the pond's edge, some half in the water.
 
+## The forest (6 Dec 2026)
+Luke wants it to look like Sons of the Forest: his screenshot (a sunny forest of tall straight firs, crowns starting about halfway up, a light tan floor with patches of grass, lots of big bright ferns, low bushes, young trees, rocks and fallen logs) is the target. Not moodier light.
+- Mostly tall firs (about 27 m) and pines, with birch, ash and oak near the clearing. Firs have furrowed brown bark (the oak bark picture), pines plated bark; needles are a soft olive green (barkTint, barkLight, leafTint and leafLight in content/world.json).
+- The floor: light tan dry needles and dirt, patches of moss, and patches of short grass where light gets in. Bare ground in the forest is the same floor, a little darker.
+- Light: under the trees by day, eyes adjust and light bounces about, so shade is soft and warm rather than dark, and everything is a little brighter than out in the open; the sky and haze stay as they look from the open (src/world/sky.ts, adapt). It eases over a second or two as you walk in or out.
+- Undergrowth: ferns in patches (big arching clumps, drawn near you only), bushes and young firs among the trees (trees.undergrowth), fallen logs with moss along the top (logs, src/world/logs.ts) and boulders with moss on top (rocks.forest). Rocks in the forest grow moss; stones by the water don't. Logs and boulders are solid: you walk round them.
+
+## Keeping it smooth (6 Dec 2026)
+Luke worried the forest would get too big to run smoothly. The rule: what's drawn each frame depends only on what's near you, never on how big or thick the world is.
+- Trees are drawn three ways: full shapes near you, simpler shapes a little further off, and beyond that a picture of the tree, baked when the world loads and turned to face you (two triangles instead of thousands). Nearest first, only as many trees as fit in each setting's triangle budget get the full and simpler shapes (src/world/quality.ts, nearTriangles and middleTriangles), so a thicker forest never costs more.
+- Ferns are drawn within 14 to 30 m, rocks within 35 to 80 m (by setting).
+- Budgets a frame, shadows included: Low 450k triangles and 60 draws, Medium (most phones) 1 million and 110, High 3 million and 180. `npm run budget` measures the costliest views and fails if one is over (docs/working.md). On 6 Dec the new forest first measured 4.2 million on Medium; with the pictures and budgets it's 0.6 to 0.9 million.
+
 ## Quality and devices
-- Graphics: Low, Medium, High (src/world/quality.ts): sharpness, shadows, how much grass, how many far trees, how fine the ground is. If frames drop below about 40 a second the game draws a little less sharp (never below 0.75), and goes back up when it can.
+- Graphics: Low, Medium, High (src/world/quality.ts): sharpness, shadows, how much grass, how many far trees, how far full and simpler trees, ferns and rocks are drawn, how fine the ground is. If frames drop below about 40 a second the game draws a little less sharp (never below 0.75), and goes back up when it can. `?fps=1` shows frames a second, draws and triangles in the corner.
 - Drawing is three.js's WebGPURenderer running on WebGL 2 for now, as that's the path checked in the screenshots (headless Chrome here can't show a WebGPU canvas). `?gl=webgpu` tries WebGPU. Once Luke has seen it work on his phone and computer, WebGPU can become the default where a browser has it.
 
 ## Still to look at

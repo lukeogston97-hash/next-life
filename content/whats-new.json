@@ -8,7 +8,7 @@
         "Home screen with a live view of the world",
         "The sky follows the real time of day, with the sun, moon and stars where they really are",
         "Make your person: male or female, age, height, weight, hair, hair colour and skin",
-      "Give your person a name, and see the names of people near you",
+        "Give your person a name, and see the names of people near you",
         "Realistic people in simple hide coverings",
         "Health, hunger, thirst and energy drop in real time, even while you're away",
         "Your person stays in the world when you leave, and can die there",
@@ -17,9 +17,12 @@
         "Play: walk around the world in first or third person",
         "Walk with W A S D and look with the mouse, or use the joystick and drag on a phone",
         "Hold Shift to run, and press V or the view button to switch view",
-      "Tap something, or look at it and click, to see what it is",
+        "Tap something, or look at it and click, to see what it is",
         "A pond in the middle of the clearing",
         "What's new, Settings and Feedback"
+      ],
+      "improved": [
+        "The forest is brighter and fuller: ferns, bushes, young firs, fallen logs, mossy boulders"
       ]
     }
   ]

@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "screens": "node tools/screens.mjs",
     "server": "wrangler dev --port 8787 --var DEV:1",
-    "server-check": "node tools/server-check.mjs"
+    "server-check": "node tools/server-check.mjs",
+    "budget": "node tools/budget.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -24,6 +24,7 @@ Luke's realistic online survival game, and a social experiment: one shared world
 - Versions are Major.Minor.Patch in content/version.json. A test build only bumps "build"; patch goes up once per release; minor only when Luke says; 1.0.0 is the full game.
 - What's new is content/whats-new.json: one entry per version, lines in "added" (+), "improved" (~) and "fixed" (−). The checks enforce the format.
 - `npm run check` (types and tests) before every push. Cloudflare runs `npm run build`, which runs the checks first, so a failing check stops the deploy.
+- `npm run budget` before pushing anything that adds to the world: it fails if a phone would draw too much. What's drawn must depend only on what's near you, never on the world's size.
 - `npm run screens` saves screenshots (phone and computer, day and night) to tools/out/ when the look changes. Look at them before telling Luke it's done.
 - When a decision is made, add it to its file in docs/design/ (and here only if it always applies).
 - After each change, tell Luke in a few short lines what changed and what to try.
@@ -32,11 +33,11 @@ Luke's realistic online survival game, and a social experiment: one shared world
 - index.html: the page and the loading screen. src/main.ts starts everything.
 - release/: the saved release copy (made by `npm run release`, never edited by hand). site/: files for the site's root.
 - src/ui/: the home screen and panels (Preact, TSX). src/ui/style.css has the look, src/ui/fonts.css the two typefaces.
-- src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, water, grass, trees, rocks, camera. src/world/view.ts puts it together; src/world/checks.ts has the views for checking the look.
+- src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, water, grass, trees, ferns, logs, rocks, camera. src/world/quality.ts has each setting's draw distances and budgets. src/world/view.ts puts it together; src/world/checks.ts has the views for checking the look.
 - src/sim/: rules shared with the server. Plain TypeScript: no three.js, no page. The world clock, sun and moon, land and pond, layout, walking, needs, people, spawn, and the messages (protocol.ts).
 - src/world/people/: realistic people (shape, fitting, materials, movement). src/world/others.ts: other players. src/net/client.ts: talking to the server.
 - server/: the game server (Cloudflare Worker + Durable Object per world, SQLite), deployed from main via wrangler.jsonc. docs/design/online.md.
 - content/: game data. version.json, whats-new.json, words.json (every word players see), people.json, needs.json, world.json, server.json.
 - tools/people/: builds public/assets/people from CC0 MakeHuman data. tools/server-check.mjs and tools/together.mjs: online checks.
 - public/assets/: textures and models. Where each came from: docs/assets.md.
-- tests/: quick checks (vitest). tests/data.test.ts checks the content files fit together (models, textures, words). tools/screens.mjs: screenshots in Chrome.
+- tests/: quick checks (vitest). tests/data.test.ts checks the content files fit together (models, textures, words). tools/screens.mjs: screenshots in Chrome. tools/budget.mjs: how much is drawn a frame.

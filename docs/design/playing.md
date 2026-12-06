@@ -10,14 +10,14 @@ The first playable test, 5 Dec 2026, then your own person, needs and other peopl
 - Needs show as four rings top left (docs/design/needs.md). Other people are shown live (docs/design/online.md).
 
 ## Inspecting (Luke, 6 Dec 2026)
-- "Inspect most items, as we will eventually be able to do something with them": trees, bushes, rocks, boulders, the pond, and the ground (grass, reeds, mud, dirt), with ferns and logs as they come.
+- "Inspect most items, as we will eventually be able to do something with them": trees, bushes, ferns, fallen logs, rocks, boulders, the pond, and the ground (grass, reeds, mud, dirt). Young firs are firs. Tapping the forest floor shows nothing (Luke, 6 Dec 2026): it's known as 'litter' inside the game, with no name in words.json.
 - Name only for now (content/words.json, things). The name shows just below where you tapped or aimed, then fades.
 - Phone: a quick tap on the thing (a touch that hardly moves). Computer: look at it and click. While the world has the mouse a small dot shows where you're aiming: the middle of the screen in first person, above your head in third person. Where a browser can't hand over the mouse, a plain click inspects what's under it.
-- Within 45 m. What's looked at is found from simple shapes round each thing (src/sim/things.ts: a trunk and a crown for a tree, a squashed ball for a rock), not the drawn shapes, so it costs nothing until you tap. Each tree kind says what it is (thing) and its crown's shape (crown) in content/world.json.
+- Within 45 m. What's looked at is found from simple shapes round each thing (src/sim/things.ts: a trunk and a crown for a tree, a squashed ball for a rock or a fern, a rod with round ends for a log), not the drawn shapes, so it costs nothing until you tap. Each tree kind says what it is (thing) and its crown's shape (crown) in content/world.json.
 
 ## How it works now
 - Speeds: walking 1.4 m/s, running 3.6 m/s (real human pace). Eyes at 1.62 m.
-- Tree trunks and the bigger rocks block you and you slide round them. Bushes and small stones don't.
+- Tree trunks, the bigger rocks and fallen logs block you and you slide round them. Bushes, ferns and small stones don't.
 - The world's edge is a soft stop half a metre inside the 100 m square.
 - A new person starts at a random spot in the meadow round the pond, facing it (content/world.json, spawn).
 - The walking rules are plain TypeScript in src/sim/walk.ts, so the server can share them later.

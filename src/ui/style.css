@@ -850,6 +850,22 @@ button:focus-visible {
   color: var(--ink-soft);
 }
 
+/* For testing: ?fps=1 (src/world/view.ts). */
+.meter {
+  position: fixed;
+  left: 50%;
+  bottom: 0.4rem;
+  transform: translateX(-50%);
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: rgb(var(--shade) / 0.5);
+  pointer-events: none;
+  z-index: 5;
+}
+
 /* Names over other people's heads (src/world/others.ts), on the same light shade as the play buttons. */
 .names {
   position: fixed;

@@ -42,8 +42,9 @@ export function Play(props: PlayProps) {
   const inspect = (at: InspectAt) => {
     const point = at === 'aim' ? aimPoint(viewNow.current) : at;
     const kind = props.world.inspect(point.x, point.y);
-    const names = W.things as Record<string, string>;
-    setSeen(kind ? { name: names[kind] ?? kind, ...point, key: performance.now() } : null);
+    // Things without a name in content/words.json show nothing (the forest floor: Luke, 6 Dec 2026).
+    const name = kind ? (W.things as Record<string, string>)[kind] : undefined;
+    setSeen(name ? { name, ...point, key: performance.now() } : null);
   };
 
   // The name shows at once, then fades and goes.

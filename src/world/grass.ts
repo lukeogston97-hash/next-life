@@ -60,7 +60,8 @@ export function makeGrass(side: number, size: number, land: THREE.DataTexture, s
   const root = vec2(ix.add(r1).mul(cell), iz.add(r2).mul(cell));
 
   const land4 = textureLevel(land, landUV(root), float(0));
-  const grassy = smoothstep(0.25, 0.75, land4.g);
+  // Grass grows on open ground that isn't bare (src/world/terrain.ts, makeLandTexture).
+  const grassy = smoothstep(0.25, 0.75, land4.g.mul(float(1).sub(land4.b)));
   // Reeds round the pond: most blades there are reeds, tall, thin and stiff.
   const reed = step(0.15, land4.a.mul(r7.mul(0.6).add(0.55)));
   // Flowers: a small share of blades, in patches, with a coloured head.

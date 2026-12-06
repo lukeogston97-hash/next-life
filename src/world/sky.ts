@@ -28,6 +28,8 @@ export function makeSkyUniforms() {
     pixelAngle: uniform(0.001),
     /** Sunlight colour times strength, for grass and leaves glowing against the light. */
     sunLight: uniform(new THREE.Color(1, 1, 1)),
+    /** Under the trees eyes adjust to the shade; this keeps the sky from glaring white then. */
+    skyDim: uniform(1),
   };
 }
 
@@ -215,7 +217,7 @@ export function makeSkyDome(u: SkyUniforms): THREE.Mesh {
       texColor.assign(mix(texColor, cloudAerial, alpha));
     });
 
-    return vec4(max(texColor, vec3(0.0)), 1.0);
+    return vec4(max(texColor, vec3(0.0)).mul(u.skyDim), 1.0);
   })();
 
   material.side = THREE.BackSide;
@@ -307,6 +309,14 @@ export function starRotation(date: Date, out: THREE.Matrix3, lat = WORLD_LAT, ln
 
 // ---- The lights that follow the sky. ----
 
+/** In the forest by day: how much more light bounces about in the shade, and how much eyes open up. */
+const FOREST_BOUNCE = 1.5;
+const FOREST_EYES = 0.9;
+/** Light bouncing up off the ground, out in the open and in the forest; and the forest's light from above. */
+const GROUND_LIGHT = new THREE.Color(0.36, 0.31, 0.22);
+const FOREST_GROUND = new THREE.Color(0.5, 0.43, 0.28);
+const FOREST_LIGHT = new THREE.Color(1.0, 1.0, 0.8);
+
 export class SkyLighting {
   readonly key = new THREE.DirectionalLight(0xffffff, 1);
   readonly hemi = new THREE.HemisphereLight(0xbcd2ff, 0x4a4236, 1);
@@ -319,6 +329,14 @@ export class SkyLighting {
   /** The ambient light's colour times its strength, for things that work out their own lighting. */
   readonly ambient = uniform(new THREE.Color());
   exposure = 0.5;
+  /** How far into the forest the eye is, 0 to 1, eased so eyes take a moment to adjust. */
+  private inForest = 0;
+  private hemiBase = 1;
+  private readonly hemiSky = new THREE.Color();
+  private readonly hazeSun = new THREE.Color();
+  private readonly hazeAway = new THREE.Color();
+  private exposureBase = 0.5;
+  private day = 0;
 
   constructor(private u: SkyUniforms, shadowSize: number) {
     this.key.castShadow = shadowSize > 0;
@@ -379,20 +397,44 @@ export class SkyLighting {
     const away: V3 = [-flat[0] * 0.995, 0.1, -flat[1] * 0.995];
     const fogA = skyRadiance(toward, s.sunDir, lv, s.moonDir);
     const fogB = skyRadiance(away, s.sunDir, lv, s.moonDir);
-    this.fogSun.value.setRGB(...haze(fogA));
-    this.fogAway.value.setRGB(...haze(fogB));
+    this.hazeSun.setRGB(...haze(fogA));
+    this.hazeAway.setRGB(...haze(fogB));
     this.sunFlat.value.set(flat[0], 0, flat[1]);
 
     const zl = Math.max(1e-5, 0.2126 * zenith[0] + 0.7152 * zenith[1] + 0.0722 * zenith[2]);
     // Ambient light: mostly white, with a touch of the sky's colour (bluer at night).
     const tint = 0.3 + 0.5 * lv.night;
-    this.hemi.color.setRGB(1 - tint + (tint * zenith[0]) / zl, 1 - tint + (tint * zenith[1]) / zl, 1 - tint + (tint * zenith[2]) / zl);
-    this.hemi.groundColor.setRGB(0.36, 0.31, 0.22);
-    this.hemi.intensity = 0.95 * lv.day + 0.55 * lv.twilight + (0.16 + 0.3 * lv.moonUp) * lv.night;
-    this.ambient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity);
-
-    this.exposure = exposureFor(s.sunAltitude);
+    this.hemiSky.setRGB(1 - tint + (tint * zenith[0]) / zl, 1 - tint + (tint * zenith[1]) / zl, 1 - tint + (tint * zenith[2]) / zl);
+    this.hemiBase = 0.95 * lv.day + 0.55 * lv.twilight + (0.16 + 0.3 * lv.moonUp) * lv.night;
+    this.exposureBase = exposureFor(s.sunAltitude);
+    this.day = lv.day;
+    this.applyForest();
     this.fogDensity.value = 0.0026 + 0.0012 * lv.night;
+  }
+
+  /**
+   * Under the trees by day, light bounces about between the ground, trunks and leaves, and eyes
+   * adjust to the shade: shade is softer and everything a little brighter than out in the open.
+   * Called each frame with how deep in the forest the camera is (0 out in the open, 1 well in).
+   */
+  adapt(forest: number, dt: number): void {
+    this.inForest += (forest - this.inForest) * (1 - Math.exp(-dt / 1.5));
+    this.applyForest();
+  }
+
+  private applyForest(): void {
+    const f = this.inForest * this.day;
+    // Light bouncing off leaves and the dry floor is warmer than the open sky's.
+    this.hemi.color.copy(this.hemiSky).lerp(FOREST_LIGHT, 0.6 * f);
+    this.hemi.groundColor.copy(GROUND_LIGHT).lerp(FOREST_GROUND, f);
+    this.hemi.intensity = this.hemiBase * (1 + FOREST_BOUNCE * f);
+    this.ambient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity);
+    const eyes = 1 + FOREST_EYES * f;
+    this.exposure = this.exposureBase * eyes;
+    // The sky and the haze stay as they look from the open, rather than glare.
+    this.u.skyDim.value = 1 / eyes;
+    this.fogSun.value.copy(this.hazeSun).multiplyScalar(1 / eyes);
+    this.fogAway.value.copy(this.hazeAway).multiplyScalar(1 / eyes);
   }
 }
 

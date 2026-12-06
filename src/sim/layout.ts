@@ -1,9 +1,9 @@
 // Where the trees, bushes and rocks are. Laid out from fixed seeds, so the same world comes out
 // every time and nothing ever moves. New kinds of thing get a seed of their own.
 import world from '../../content/world.json';
-import { LAND_HALF, POND, WORLD_HALF, pondEdge, pondReach } from './land';
+import { LAND_HALF, POND, WORLD_HALF, bareAt, pondEdge, pondReach } from './land';
 import type { Solid } from './walk';
-import { mulberry32, noise2 } from './noise';
+import { mulberry32, noise2, smoothstep } from './noise';
 
 /** A kind of tree or bush, as named in content/world.json (trees.kinds). */
 export type TreeKind = string;
@@ -23,6 +23,12 @@ export interface TreeKindDef {
   thing?: string;
   /** Its crown, for finding what's looked at: where it sits, how wide and how tall, as shares of the height. */
   crown?: [number, number, number];
+  /** How much lighter the bark and leaves are drawn than their textures (1 is as they are). */
+  barkLight?: number;
+  leafLight?: number;
+  /** Changes to the EZ-Tree preset, and the simpler shape for trees away from you (src/world/trees.ts). */
+  tune?: Record<string, unknown>;
+  simple?: Record<string, unknown>;
 }
 
 export const TREE_KINDS = world.trees.kinds as unknown as Record<TreeKind, TreeKindDef>;
@@ -47,6 +53,22 @@ const SEED_TREES = 72_115_903;
 const SEED_EDGE = 3_008_441;
 const SEED_BUSHES = 51_660_217;
 const SEED_ROCKS = 18_922_604;
+const SEED_FERNS = 40_116_337;
+const SEED_UNDERGROWTH = 27_480_559;
+const SEED_LOGS = 63_201_874;
+
+/** How much of the forest floor is at x, z, 0 (the meadow) to 1 (well into the trees): needles and leaf
+ *  litter instead of grass, and ferns. */
+export function forestAt(x: number, z: number): number {
+  const edge = forestEdge(Math.atan2(z, x));
+  const t = Math.min(1, Math.max(0, (Math.hypot(x, z) - (edge - 1)) / 8));
+  return t * t * (3 - 2 * t);
+}
+
+/** Far trees are those well outside the world's square, which lower graphics settings draw fewer of. */
+function isFar(x: number, z: number): boolean {
+  return Math.max(Math.abs(x), Math.abs(z)) > WORLD_HALF + 12;
+}
 
 /** The clearing the camera drifts round: nothing tall goes in this ring. */
 export const CAMERA_RING = world.cameraRing;
@@ -83,29 +105,36 @@ function scatter(
   return out;
 }
 
-export function treeSpots(): TreeSpot[] {
+let laidOut: TreeSpot[] | null = null;
+/** All the trees and bushes (laid out once, the same every time). */
+export function treeSpots(): readonly TreeSpot[] {
+  return (laidOut ??= layTrees());
+}
+
+function layTrees(): TreeSpot[] {
   const spots: TreeSpot[] = [];
   // The big lone oak on the pond's bank.
   spots.push({ kind: 'oak-large', ...BIG_TREE, turn: 1.1, height: world.bigTree.height, tint: 0.5, far: false });
   const taken = [{ ...BIG_TREE }];
+  const density = world.trees.density;
   const forest = scatter(
     SEED_TREES,
-    170,
-    9000,
+    density.count,
+    density.count * 60,
     (x, z, r, rand) => {
       if (r > LAND_HALF - 6) return false;
       const edge = forestEdge(Math.atan2(z, x));
       if (r < edge) return false;
       // Thicker further in.
-      return rand() < 0.55 + 0.45 * Math.min(1, (r - edge) / 30);
+      return rand() < 0.6 + 0.4 * Math.min(1, (r - edge) / 20);
     },
-    (r) => (r < 60 ? 7.5 : 8.5),
+    (r) => (r < 62 ? density.near : density.far),
     taken,
   );
   const zones = world.trees.zones;
   for (const p of forest) {
     const r = Math.hypot(p.x, p.z);
-    const far = r > 62;
+    const far = isFar(p.x, p.z);
     const edge = forestEdge(Math.atan2(p.z, p.x));
     const kind = pickKind(far ? zones.far : r < edge + 12 ? zones.edge : zones.deep, p.rand());
     const base = TREE_KINDS[kind]?.height ?? 14;
@@ -132,11 +161,30 @@ export function treeSpots(): TreeSpot[] {
     const kind = pickKind(world.trees.bushes, p.rand());
     spots.push({
       kind, x: p.x, z: p.z, turn: p.rand() * Math.PI * 2,
-      height: (TREE_KINDS[kind]?.height ?? 2) * (0.68 + p.rand() * 0.64), tint: p.rand(), far: r > 62,
+      height: (TREE_KINDS[kind]?.height ?? 2) * (0.68 + p.rand() * 0.64), tint: p.rand(), far: isFar(p.x, p.z),
+    });
+  }
+  // Undergrowth among the trees: bushes and young firs, only where people can get near them.
+  const under = world.trees.undergrowth;
+  const growing = scatter(
+    SEED_UNDERGROWTH,
+    under.count,
+    under.count * 80,
+    (x, z) => !isFar(x, z) && forestAt(x, z) > 0.45 && pondReach(x, z) > 1.3,
+    () => under.gap,
+    taken,
+  );
+  for (const p of growing) {
+    const kind = pickKind(under.kinds, p.rand());
+    const [low, high] = under.height;
+    spots.push({
+      kind, x: p.x, z: p.z, turn: p.rand() * Math.PI * 2,
+      height: (TREE_KINDS[kind]?.height ?? 2) * (low + p.rand() * (high - low)), tint: p.rand(), far: false,
     });
   }
   return spots;
 }
+
 
 export function rockSpots(): RockSpot[] {
   const rand = mulberry32(SEED_ROCKS);
@@ -169,6 +217,20 @@ export function rockSpots(): RockSpot[] {
     const r = 36 + rand() * 70;
     add(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 1.8);
   }
+  // Boulders among the trees where people can reach them, clear of trunks.
+  const boulders = world.rocks.forest;
+  const trunks = treeSpots().filter((t) => !TREE_KINDS[t.kind]?.bush && !t.far);
+  for (let n = 0, placed = 0; n < boulders.count * 20 && placed < boulders.count; n++) {
+    const x = (rand() * 2 - 1) * (WORLD_HALF + 14);
+    const z = (rand() * 2 - 1) * (WORLD_HALF + 14);
+    const size = boulders.size[0] + (boulders.size[1] - boulders.size[0]) * rand() ** 1.5;
+    const flat = 0.65 + rand() * 0.35;
+    if (forestAt(x, z) < 0.6) continue;
+    if (trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < (size * 0.55 + 0.6) ** 2)) continue;
+    if (rocks.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < ((o.size + size) * 0.5 + 0.5) ** 2)) continue;
+    add(x, z, size, flat);
+    placed++;
+  }
   // Flat stones along the pond's edge, some half in the water.
   const shore = world.rocks.shore;
   const srand = mulberry32(shore.seed);
@@ -184,20 +246,125 @@ export function rockSpots(): RockSpot[] {
   return rocks;
 }
 
+/** A fallen tree on the forest floor: its middle, which way it lies, how long and how thick (metres). */
+export interface LogSpot { x: number; z: number; turn: number; length: number; thick: number; moss: number }
+
+/** The two ends of a log, on the ground (x, z). */
+export function logEnds(l: LogSpot): { ax: number; az: number; bx: number; bz: number } {
+  const dx = (Math.cos(l.turn) * l.length) / 2;
+  const dz = (Math.sin(l.turn) * l.length) / 2;
+  return { ax: l.x - dx, az: l.z - dz, bx: l.x + dx, bz: l.z + dz };
+}
+
+/** Where a log lies on the ground: the middle of the wood at each end, and how thick it is there (radius). */
+export interface LogPose { ax: number; ay: number; az: number; bx: number; by: number; bz: number; ra: number; rb: number }
+
+/** A log resting on the ground, sunk in a little, the thick end (a) where it broke from its stump. */
+export function logPose(l: LogSpot, groundAt: (x: number, z: number) => number): LogPose {
+  const { ax, az, bx, bz } = logEnds(l);
+  const ra = (l.thick / 2) * 1.08;
+  const rb = (l.thick / 2) * 0.84;
+  let ay = groundAt(ax, az) + ra * 0.62;
+  let by = groundAt(bx, bz) + rb * 0.62;
+  // Raised if the ground along it is higher than a straight line between the ends.
+  let lift = 0;
+  for (const t of [0.2, 0.4, 0.6, 0.8]) {
+    const under = groundAt(ax + (bx - ax) * t, az + (bz - az) * t) + (ra + (rb - ra) * t) * 0.5;
+    lift = Math.max(lift, under - (ay + (by - ay) * t));
+  }
+  ay += lift;
+  by += lift;
+  return { ax, ay, az, bx, by, bz, ra, rb };
+}
+
+/** How far x, z is from the line between two points. */
+function fromLine(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const t = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)));
+  return Math.hypot(x - ax - vx * t, z - az - vz * t);
+}
+
+/** Fallen logs in the forest, where people can reach them, clear of trunks, rocks and each other. */
+export function logSpots(): LogSpot[] {
+  const f = world.logs;
+  const rand = mulberry32(SEED_LOGS);
+  const trees = treeSpots().filter((t) => !t.far);
+  const rocks = rockSpots();
+  const logs: LogSpot[] = [];
+  for (let n = 0; n < f.count * 40 && logs.length < f.count; n++) {
+    const x = (rand() * 2 - 1) * (WORLD_HALF + 16);
+    const z = (rand() * 2 - 1) * (WORLD_HALF + 16);
+    const turn = rand() * Math.PI;
+    const length = f.length[0] + rand() * (f.length[1] - f.length[0]);
+    const thick = f.thick[0] + (f.thick[1] - f.thick[0]) * rand() ** 1.3;
+    const moss = rand();
+    const log = { x, z, turn, length, thick, moss };
+    const { ax, az, bx, bz } = logEnds(log);
+    if (forestAt(ax, az) < 0.5 || forestAt(bx, bz) < 0.5 || forestAt(x, z) < 0.6) continue;
+    if (pondReach(x, z) < 1.4) continue;
+    const near = (px: number, pz: number, r: number) => fromLine(px, pz, ax, az, bx, bz) < r + thick / 2;
+    if (trees.some((t) => near(t.x, t.z, TREE_KINDS[t.kind]?.bush ? 0.5 : Math.min(0.55, t.height * 0.028) + 0.35))) continue;
+    if (rocks.some((r) => near(r.x, r.z, r.size * 0.5 + 0.3))) continue;
+    if (logs.some((o) => Math.hypot(o.x - x, o.z - z) < (o.length + length) / 2 + 0.5)) continue;
+    logs.push(log);
+  }
+  return logs;
+}
+
+/** A fern: where, which way it's turned, how big (1 is fronds about a metre long), and its shade of green. */
+export interface FernSpot { x: number; z: number; turn: number; size: number; tint: number; kind: number }
+
 /**
- * What a person can't walk through: tree trunks and the bigger rocks (small stones and bushes
+ * Ferns on the forest floor, in patches: thick in some places, none in others, a few out into the edge of
+ * the meadow, none right against a trunk or on bare ground (content/world.json, ferns).
+ */
+export function fernSpots(trees: readonly TreeSpot[], logs: readonly LogSpot[] = []): FernSpot[] {
+  const f = world.ferns;
+  const rand = mulberry32(SEED_FERNS);
+  const patches = noise2(SEED_FERNS + 1);
+  const reach = WORLD_HALF + f.beyond;
+  const trunks = trees.filter((t) => !TREE_KINDS[t.kind]?.bush && Math.max(Math.abs(t.x), Math.abs(t.z)) < reach + 2);
+  const spots: FernSpot[] = [];
+  for (let n = 0; n < f.count * 8 && spots.length < f.count; n++) {
+    const x = (rand() * 2 - 1) * reach;
+    const z = (rand() * 2 - 1) * reach;
+    const forest = forestAt(x, z);
+    if (forest < 0.12) continue;
+    const want = forest * smoothstep(-0.3, 0.4, patches(x / f.patch, z / f.patch));
+    if (rand() > want || bareAt(x, z) > 0.55) continue;
+    if (trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 0.8)) continue;
+    if (logs.some((l) => { const e = logEnds(l); return fromLine(x, z, e.ax, e.az, e.bx, e.bz) < l.thick / 2 + 0.15; })) continue;
+    spots.push({ x, z, turn: rand() * Math.PI * 2, size: f.size[0] + rand() * (f.size[1] - f.size[0]), tint: rand(), kind: rand() < 0.5 ? 0 : 1 });
+  }
+  return spots;
+}
+
+/**
+ * What a person can't walk through: tree trunks, the bigger rocks and fallen logs (small stones and bushes
  * are walked over or through). Only things inside the world, and only trees that are drawn.
  */
-export function solidsFrom(trees: readonly TreeSpot[], rocks: readonly RockSpot[]): Solid[] {
+export function solidsFrom(trees: readonly TreeSpot[], rocks: readonly RockSpot[], logs: readonly LogSpot[] = []): Solid[] {
   const inWorld = (x: number, z: number) => Math.abs(x) < WORLD_HALF + 2 && Math.abs(z) < WORLD_HALF + 2;
   const out: Solid[] = [];
   for (const t of trees) {
     if (TREE_KINDS[t.kind]?.bush || !inWorld(t.x, t.z)) continue;
-    out.push({ x: t.x, z: t.z, r: t.height * 0.028 });
+    out.push({ x: t.x, z: t.z, r: Math.min(0.55, t.height * 0.028) });
   }
   for (const r of rocks) {
     if (r.size < 0.35 || !inWorld(r.x, r.z)) continue;
     out.push({ x: r.x, z: r.z, r: r.size * 0.42 });
+  }
+  // A log is a row of circles along its length.
+  for (const l of logs) {
+    const { ax, az, bx, bz } = logEnds(l);
+    const steps = Math.max(1, Math.round(l.length / 0.5));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = ax + (bx - ax) * t;
+      const z = az + (bz - az) * t;
+      if (inWorld(x, z)) out.push({ x, z, r: l.thick / 2 + 0.04 });
+    }
   }
   return out;
 }

@@ -9,7 +9,9 @@ import { skyAt } from '../sim/sky';
 import { driftCamera, makeHomeCamera, stageCamera } from './camera';
 import { makeCheckViews } from './checks';
 import { makeGrass } from './grass';
-import { rockSpots, solidsFrom, treeSpots } from '../sim/layout';
+import { fernSpots, forestAt, logSpots, rockSpots, solidsFrom, treeSpots } from '../sim/layout';
+import { makeFerns } from './ferns';
+import { makeLogs } from './logs';
 import { Player, makePlayInput, type PlayInput, type View } from './player';
 import type { Quality } from './quality';
 import { loadRockShapes, makeRocks } from './rocks';
@@ -115,18 +117,19 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   };
   const barkNames = ['oak', 'pine', 'birch'];
   const leafNames = ['oak', 'ash', 'aspen', 'pine'];
-  progress.expect(4 + barkNames.length * 3 + leafNames.length);
+  progress.expect(5 + barkNames.length * 3 + leafNames.length);
   const loadBark = async (name: string) => {
     const [color, normal, orm] = await Promise.all([load(`bark/${name}_color.jpg`, true), load(`bark/${name}_normal.jpg`, false), load(`bark/${name}_orm.jpg`, false)]);
     return [name, { color, normal, orm }] as const;
   };
-  const [grass, dirt, dirtNormal, barks, leafList, rockShapes] = await Promise.all([
+  const [grass, dirt, dirtNormal, barks, leafList, rockShapes, frond] = await Promise.all([
     load('ground/grass_color.jpg', true),
     load('ground/dirt_color.jpg', true),
     load('ground/dirt_normal.jpg', false),
     Promise.all(barkNames.map(loadBark)),
     Promise.all(leafNames.map(async (n) => [n, await load(`leaves/${n}.webp`, true, false)] as const)),
     loadRockShapes(ASSETS + 'rocks/rocks.glb').then((r) => (progress.tick(), r)),
+    load('plants/fern.webp', true, false),
   ]);
 
   const scene = new THREE.Scene();
@@ -141,15 +144,35 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   scene.add(makeWater(land, sky, lighting));
   const grassField = makeGrass(quality.grassSide, quality.grassSize, land, sky);
   scene.add(grassField.mesh);
-  const trees = makeTrees(treeSpots(), quality.farTrees, { bark: Object.fromEntries(barks), leaves: Object.fromEntries(leafList) }, sky);
+  const lod = new URLSearchParams(location.search).get('lod');
+  const allTrees = treeSpots();
+  const barkTextures = Object.fromEntries(barks);
+  const trees = makeTrees(allTrees, { bark: barkTextures, leaves: Object.fromEntries(leafList) }, sky, lighting.ambient, renderer, {
+    farShare: quality.farTrees,
+    detail: quality.treeDetail,
+    nearTriangles: quality.nearTriangles,
+    middle: quality.treeMiddle,
+    middleTriangles: quality.middleTriangles,
+    middleShadows: quality.middleShadows,
+    pictureSize: quality.pictureSize,
+    // For checks: ?lod=near draws every tree in full, ?lod=middle every tree simple, ?lod=far every tree as a picture.
+    force: lod === 'near' || lod === 'middle' || lod === 'far' ? lod : undefined,
+  });
   scene.add(trees.group);
   const rocks = rockSpots();
-  scene.add(makeRocks(rocks, rockShapes));
-  const solids = solidsFrom(trees.shown, rocks);
   // People stand on the ground as it's drawn, so their feet don't sink in.
   const ground = drawnGround(quality.terrainStep);
+  const rockMeshes = makeRocks(rocks, rockShapes, quality.rockRange, ground);
+  scene.add(rockMeshes.group);
+  const logs = logSpots();
+  scene.add(makeLogs(logs, barkTextures.oak, ground));
+  const solids = solidsFrom(trees.shown, rocks, logs);
+  // Ferns on the forest floor (laid out from all the trees, so they're the same on every setting).
+  const fernList = fernSpots(allTrees, logs);
+  const ferns = makeFerns(fernList, frond, sky, quality.fernRange, ground);
+  scene.add(ferns.group);
   // What can be looked at (inspected): src/sim/things.ts.
-  const things = thingsFrom(trees.shown, rocks, ground);
+  const things = thingsFrom(trees.shown, rocks, ground, fernList, logs);
   const raycaster = new THREE.Raycaster();
 
   // You, other people, and the person on the creation screen.
@@ -195,6 +218,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     sky.pixelAngle.value = (camera.fov * Math.PI) / 180 / Math.max(1, h * pixelRatio);
   };
   let skyTimer = -1;
+  const eyeAt = new THREE.Vector3(1e9, 0, 0);
   const updateSky = () => {
     const now = clock();
     lighting.update(skyAt(now), now);
@@ -245,6 +269,31 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     }
   };
 
+  // For testing on a device: ?fps=1 shows frames a second, sharpness, draws and triangles in a corner.
+  const meter = new URLSearchParams(location.search).get('fps') ? document.createElement('div') : null;
+  let meterFrames = 0;
+  let meterStart = performance.now();
+  if (meter) {
+    meter.className = 'meter';
+    host.appendChild(meter);
+    // For the budget check (tools/budget.mjs): what's in the scene, and what the last frame drew.
+    (window as unknown as { __nlScene: THREE.Scene }).__nlScene = scene;
+    (window as unknown as { __nlDrawn: () => { draws: number; triangles: number } }).__nlDrawn = () => ({
+      draws: renderer.info.render.drawCalls,
+      triangles: renderer.info.render.triangles,
+    });
+  }
+  const showMeter = (now: number) => {
+    if (!meter) return;
+    meterFrames++;
+    if (now - meterStart < 1000) return;
+    const fps = Math.round((meterFrames * 1000) / (now - meterStart));
+    const r = renderer.info.render;
+    meter.textContent = `${fps} fps · ${pixelRatio.toFixed(2)}x · ${r.drawCalls} draws · ${Math.round(r.triangles / 1000)}k tris`;
+    meterFrames = 0;
+    meterStart = now;
+  };
+
   let drawn = 0;
   let last = performance.now();
   renderer.setAnimationLoop(() => {
@@ -265,9 +314,18 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       updateSky();
     }
     place();
+    // Eyes adjust under the trees; at once if the camera jumped (starting, or a new view).
+    const jumped = eyeAt.distanceToSquared(camera.position) > 64;
+    eyeAt.copy(camera.position);
+    lighting.adapt(forestAt(camera.position.x, camera.position.z), jumped ? Infinity : dt);
+    renderer.toneMappingExposure = lighting.exposure;
+    trees.update(camera.position);
+    rockMeshes.update(camera.position);
+    ferns.update(camera.position);
     if (mode === 'play') others.placeNames(camera, host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight, player.position);
     renderer.render(scene, camera);
     adapt(now);
+    showMeter(now);
     drawn++;
     if (drawn === 3) opts.onReady?.();
   });
@@ -370,6 +428,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       renderer.dispose();
       canvas.remove();
       nameLayer.remove();
+      meter?.remove();
     },
   };
 }
