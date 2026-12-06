@@ -1,6 +1,7 @@
 // What's in the world to look at (and later to use): each thing's kind, and a simple shape round it for
 // finding what a tap or a click points at. Kinds are named in content/words.json (things). Plain
 // TypeScript, so the server can share it when players can do things with them.
+import world from '../../content/world.json';
 import { WATER_LEVEL, bareAt, heightAt, pondReach, reedsAt } from './land';
 import { TREE_KINDS, forestAt, logPose, type FernSpot, type LogSpot, type RockSpot, type TreeSpot } from './layout';
 
@@ -23,8 +24,10 @@ export interface Thing {
 
 /** Rocks this wide or more are boulders. */
 export const BOULDER = 1.2;
-/** The furthest away a thing can be looked at, in metres. */
+/** The furthest along the view a thing is looked for, in metres. */
 export const LOOK_RANGE = 45;
+/** How close you must be to inspect something: metres from your eyes to the spot (content/world.json). */
+export const REACH = world.inspect.reach;
 
 /** The things in the world: trees, bushes, rocks, ferns and logs from the layout (src/sim/layout.ts). */
 export function thingsFrom(
@@ -205,6 +208,18 @@ export function lookAlong(ray: Ray, things: readonly Thing[], groundAt = heightA
   const z = ray.z + ray.dz * best;
   if (kind === 'ground') kind = groundKind(x, z);
   return { kind, distance: best, x, y, z };
+}
+
+/**
+ * What you inspect when you tap or aim along the ray: what it meets first, if that's within reach of
+ * your eyes. Null if nothing is, so things too far away can't be inspected.
+ */
+export function inspectAlong(ray: Ray, eyes: { x: number; y: number; z: number }, things: readonly Thing[], groundAt = heightAt): Seen | null {
+  // Only look as far along the ray as could be within reach (in third person it starts behind you).
+  const range = Math.hypot(eyes.x - ray.x, eyes.y - ray.y, eyes.z - ray.z) + REACH + 0.5;
+  const seen = lookAlong(ray, things, groundAt, range);
+  if (!seen) return null;
+  return Math.hypot(seen.x - eyes.x, seen.y - eyes.y, seen.z - eyes.z) <= REACH ? seen : null;
 }
 
 /** What the ground is at a spot: reeds, mud by the water, bare dirt, the forest floor, or grass. */

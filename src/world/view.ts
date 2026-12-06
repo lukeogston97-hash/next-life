@@ -17,7 +17,7 @@ import type { Quality } from './quality';
 import { loadRockShapes, makeRocks } from './rocks';
 import { SkyLighting, makeSkyDome, makeSkyUniforms } from './sky';
 import { drawnGround, makeGround, makeLandTexture } from './terrain';
-import { lookAlong, thingsFrom, type ThingKind } from '../sim/things';
+import { inspectAlong, thingsFrom, type ThingKind } from '../sim/things';
 import { makeTrees } from './trees';
 import { makeWater } from './water';
 import { Person } from './people/person';
@@ -65,7 +65,8 @@ export interface WorldView {
   setCanRun(can: boolean): void;
   /** Where you are, for the checks. */
   where(): { mode: Mode; view: View; x: number; z: number; yaw: number };
-  /** What's at a point on the screen (CSS pixels), as a kind of thing (src/sim/things.ts), or null. */
+  /** What's at a point on the screen (CSS pixels) and within reach of your eyes, as a kind of thing
+   *  (src/sim/things.ts), or null. */
   inspect(x: number, y: number): ThingKind | null;
   dispose(): void;
 }
@@ -420,7 +421,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       camera.updateMatrixWorld();
       raycaster.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), camera);
       const { origin: o, direction: d } = raycaster.ray;
-      return lookAlong({ x: o.x, y: o.y, z: o.z, dx: d.x, dy: d.y, dz: d.z }, things, ground)?.kind ?? null;
+      return inspectAlong({ x: o.x, y: o.y, z: o.z, dx: d.x, dy: d.y, dz: d.z }, player.eyes, things, ground)?.kind ?? null;
     },
     dispose() {
       renderer.setAnimationLoop(null);

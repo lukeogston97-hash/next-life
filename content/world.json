@@ -33,6 +33,10 @@
     "max": 24,
     "clearance": 1.2
   },
+  "inspect": {
+    "_help": "How close you must be to inspect something, as in life: metres from your eyes to the spot you tap or aim at (Luke, 6 Dec 2026).",
+    "reach": 2.5
+  },
   "trees": {
     "_help": "Kinds of tree and bush, and how often each grows where. preset is an EZ-Tree shape (src/world/vendor/ez-tree/presets); tune changes that shape (any of EZ-Tree's settings); simple, if given, is the simpler shape used for trees away from you (otherwise one is made). leaf and bark name textures in public/assets. height is metres, give or take 18%. thing is what it is when inspected (a name in content/words.json, things); crown, if given, is its crown's shape for inspecting (where it sits, how wide, how tall, as shares of its height). In zones, the numbers are shares: a kind with 40 grows twice as often as one with 20. Trees keep their places when kinds change (the places come from fixed seeds). barkTint and leafTint colour the textures (they multiply, so an odd looking colour can be right), and barkLight and leafLight make them lighter.",
     "kinds": {

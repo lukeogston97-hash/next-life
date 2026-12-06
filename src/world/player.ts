@@ -39,6 +39,8 @@ export class Player {
   ground: (x: number, z: number) => number = feetHeight;
   private walker: Walker;
   private facing = 0;
+  /** Standing in first person, the body is turning round to where you look. */
+  private turning = false;
   private target = new THREE.Vector3();
   private person: Person | null = null;
 
@@ -53,7 +55,10 @@ export class Player {
   setPerson(person: Person | null): void {
     if (this.person) this.root.remove(this.person.root);
     this.person = person;
-    if (person) this.root.add(person.root);
+    if (person) {
+      this.root.add(person.root);
+      person.setSeenFromInside(this.view === 'first');
+    }
   }
 
   /** Puts you somewhere (where the server says you are). */
@@ -65,6 +70,12 @@ export class Player {
 
   get position() {
     return { x: this.walker.x, z: this.walker.z };
+  }
+
+  /** Where your eyes are. */
+  get eyes() {
+    const { x, z } = this.walker;
+    return { x, y: this.ground(x, z) + (this.person?.eyeHeight ?? 1.62), z };
   }
 
   /** How fast you're going, metres a second. */
@@ -85,6 +96,8 @@ export class Player {
 
   setView(view: View) {
     this.view = view;
+    // In first person you see your own body, all but the head the camera is in.
+    this.person?.setSeenFromInside(view === 'first');
     const [lo, hi] = view === 'first' ? PITCH_FIRST : PITCH_THIRD;
     this.pitch = Math.min(hi, Math.max(lo, this.pitch));
   }
@@ -105,13 +118,22 @@ export class Player {
     const wantZ = fz * input.forward + rz * input.strafe;
     this.walker = walkStep(this.walker, wantX, wantZ, input.run && this.canRun, dt, solids, [pondBarrier]);
 
-    // The body turns to face the way it's walking.
+    // The body turns to face the way it's walking. Standing in first person, it turns to where you look
+    // once that's well round to one side, as a person would.
     const speed = this.speed;
     if (speed > 0.15) {
       const want = Math.atan2(-this.walker.vx, -this.walker.vz);
       let d = want - this.facing;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       this.facing += d * Math.min(1, dt * 10);
+    } else if (this.view === 'first') {
+      let d = this.yaw - this.facing;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) > 0.7) this.turning = true;
+      if (this.turning) {
+        this.facing += d * Math.min(1, dt * 6);
+        if (Math.abs(d) < 0.05) this.turning = false;
+      }
     }
     this.place();
     this.person?.update(dt, speed, this.ground);
@@ -121,7 +143,6 @@ export class Player {
     const { x, z } = this.walker;
     this.root.position.set(x, this.ground(x, z), z);
     this.root.rotation.y = this.facing;
-    this.root.visible = this.view === 'third';
   }
 
   placeCamera(cam: THREE.PerspectiveCamera, aspect: number) {
@@ -132,8 +153,11 @@ export class Player {
     const height = this.person?.height ?? 1.75;
     if (this.view === 'first') {
       cam.fov = tall ? 78 : 70;
-      // Just in front of the eyes, so the head never gets in the way.
-      cam.position.set(x - Math.sin(this.yaw) * 0.08, ground + eye, z - Math.cos(this.yaw) * 0.08);
+      // At the eyes. Looking down, the head tips forward, so the eyes come forward and a little down,
+      // out over the chest: you see your body as you would.
+      const down = Math.max(0, -Math.sin(this.pitch));
+      const ahead = 0.08 + 0.2 * down;
+      cam.position.set(x - Math.sin(this.yaw) * ahead, ground + eye - 0.06 * down, z - Math.cos(this.yaw) * ahead);
       cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     } else {
       cam.fov = tall ? 66 : 56;

@@ -101,17 +101,20 @@ for (const size of sizes) {
       const before = await page.evaluate(() => window.__nl.where());
       await page.screenshot({ path: `tools/out/${name}-play.png` });
       if (size.mobile) {
-        // Inspecting: find something that isn't the ground on screen, tap it, and its name shows.
-        const target = await page.evaluate(() => {
-          for (let y = 0.15; y < 0.8; y += 0.05) {
-            for (let x = 0.1; x < 0.9; x += 0.05) {
+        // Inspecting: only what's within reach (the ground at your feet, here) can be inspected, and
+        // tapping it shows its name. Far away things (up the screen) can't be.
+        const target = await page.evaluate((names) => {
+          for (let y = 0.97; y > 0.4; y -= 0.03) {
+            for (let x = 0.3; x < 0.7; x += 0.05) {
               const kind = window.__nl.inspect(innerWidth * x, innerHeight * y);
-              if (kind && !['grass', 'mud', 'dirt', 'reeds'].includes(kind)) return { kind, x: innerWidth * x, y: innerHeight * y };
+              if (kind && names[kind]) return { kind, x: innerWidth * x, y: innerHeight * y };
             }
           }
           return null;
-        });
-        if (!target) errors.push('inspect: nothing but ground on screen');
+        }, W.things);
+        const far = await page.evaluate(() => window.__nl.inspect(innerWidth * 0.5, innerHeight * 0.3));
+        if (far) errors.push(`inspect: something far away could be inspected (${far})`);
+        if (!target) errors.push('inspect: nothing within reach on screen');
         else {
           await page.evaluate(({ x, y }) => {
             const el = document.querySelector('.play-surface');
@@ -143,6 +146,22 @@ for (const size of sizes) {
       await page.getByRole('button', { name: W.play.switchView }).click();
       await page.waitForTimeout(1200);
       await page.screenshot({ path: `tools/out/${name}-first.png` });
+      if (size.mobile) {
+        // Look down at your own body (drag on the right half).
+        await page.evaluate(async () => {
+          const el = document.querySelector('.play-surface');
+          const fire = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 8, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true }));
+          const x = innerWidth * 0.75;
+          fire('pointerdown', x, innerHeight * 0.3);
+          for (let i = 1; i <= 10; i++) {
+            fire('pointermove', x, innerHeight * (0.3 + i * 0.05));
+            await new Promise((r) => setTimeout(r, 30));
+          }
+          fire('pointerup', x, innerHeight * 0.8);
+        });
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: `tools/out/${name}-first-down.png` });
+      }
       // Headless Chrome draws only a few frames a second here, so check the direction, not the distance.
       const [fx, fz] = [-Math.sin(before.yaw), -Math.cos(before.yaw)];
       const [dx, dz] = [after.x - before.x, after.z - before.z];

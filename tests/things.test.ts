@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import words from '../content/words.json';
 import { POND, WATER_LEVEL, heightAt } from '../src/sim/land';
 import { BIG_TREE, TREE_KINDS, logPose, logSpots, rockSpots, treeSpots } from '../src/sim/layout';
-import { BOULDER, groundKind, lookAlong, thingsFrom, type Ray } from '../src/sim/things';
+import { BOULDER, REACH, groundKind, inspectAlong, lookAlong, thingsFrom, type Ray } from '../src/sim/things';
 
 const things = thingsFrom(treeSpots(), rockSpots(), heightAt, [], logSpots());
 const names = words.things as Record<string, string>;
@@ -72,6 +72,23 @@ describe('inspecting', () => {
     const ez = p.bz + Math.sin(l.turn) * 2;
     const g = heightAt(ex, ez);
     expect(lookAlong(ray([ex + sx * 0.5, g + 1.6, ez + sz * 0.5], [ex, g, ez]), things)?.kind).not.toBe('log');
+  });
+
+  it('only inspects what is within reach of your eyes', () => {
+    const g = heightAt(BIG_TREE.x, BIG_TREE.z);
+    const toward = (back: number) => {
+      const eyes = { x: BIG_TREE.x, y: g + 1.6, z: BIG_TREE.z + back };
+      return inspectAlong(ray([eyes.x, eyes.y, eyes.z], [BIG_TREE.x, g + 1.6, BIG_TREE.z]), eyes, things)?.kind;
+    };
+    // The big oak's trunk: from 2 m away it's in reach, from 8 m it isn't.
+    expect(toward(2)).toBe('oak');
+    expect(toward(8)).toBeUndefined();
+    // In third person the view starts behind you: what's within reach of your eyes still counts.
+    const eyes = { x: BIG_TREE.x, y: g + 1.6, z: BIG_TREE.z + 1.8 };
+    const camera: [number, number, number] = [BIG_TREE.x, g + 2.4, BIG_TREE.z + 5];
+    expect(inspectAlong(ray(camera, [BIG_TREE.x, g + 1.4, BIG_TREE.z]), eyes, things)?.kind).toBe('oak');
+    expect(REACH).toBeGreaterThan(1.5);
+    expect(REACH).toBeLessThan(4);
   });
 
   it('has a name for everything that can be seen', () => {
