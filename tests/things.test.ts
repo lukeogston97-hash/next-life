@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import words from '../content/words.json';
 import { POND, WATER_LEVEL, heightAt } from '../src/sim/land';
-import { BIG_TREE, TREE_KINDS, logPose, logSpots, rockSpots, treeSpots } from '../src/sim/layout';
+import { BIG_TREE, TREE_KINDS, logPose, logSpots, pebbleSpots, rockSpots, stickSpots, treeSpots } from '../src/sim/layout';
 import { BOULDER, REACH, groundKind, inspectAlong, lookAlong, thingsFrom, type Ray } from '../src/sim/things';
 
-const things = thingsFrom(treeSpots(), rockSpots(), heightAt, [], logSpots());
+const sticks = stickSpots();
+const pebbles = pebbleSpots();
+const things = thingsFrom(treeSpots(), rockSpots(), heightAt, [], logSpots(), sticks, pebbles);
 const names = words.things as Record<string, string>;
 
 /** A ray from a point towards another. */
@@ -91,9 +93,23 @@ describe('inspecting', () => {
     expect(REACH).toBeLessThan(4);
   });
 
+  it('sees a stick or a pebble at your feet', () => {
+    expect(sticks.length).toBeGreaterThan(500);
+    expect(pebbles.length).toBeGreaterThan(500);
+    // Standing beside one, looking down at it (the first one that nothing else lies on).
+    for (const [list, kind] of [[sticks, 'stick'], [pebbles, 'pebble']] as const) {
+      const found = list.some((p) => {
+        const g = heightAt(p.x, p.z);
+        const eyes = { x: p.x + 0.6, y: g + 1.6, z: p.z };
+        return inspectAlong(ray([eyes.x, eyes.y, eyes.z], [p.x, g + 0.02, p.z]), eyes, things)?.kind === kind;
+      });
+      expect(found, kind).toBe(true);
+    }
+  });
+
   it('has a name for everything that can be seen', () => {
     for (const k of Object.values(TREE_KINDS)) expect(names[k.thing ?? ''], `content/words.json things.${k.thing}`).toBeTruthy();
-    for (const k of ['rock', 'boulder', 'pond', 'grass', 'reeds', 'mud', 'dirt', 'log', 'fern']) expect(names[k], k).toBeTruthy();
+    for (const k of ['rock', 'boulder', 'pond', 'grass', 'reeds', 'mud', 'dirt', 'log', 'fern', 'stick', 'pebble']) expect(names[k], k).toBeTruthy();
     // Tapping the forest floor shows nothing (Luke, 6 Dec 2026).
     expect(names.litter).toBeUndefined();
   });

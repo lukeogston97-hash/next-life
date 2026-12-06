@@ -3,7 +3,7 @@
 // TypeScript, so the server can share it when players can do things with them.
 import world from '../../content/world.json';
 import { WATER_LEVEL, bareAt, heightAt, pondReach, reedsAt } from './land';
-import { TREE_KINDS, forestAt, logPose, type FernSpot, type LogSpot, type RockSpot, type TreeSpot } from './layout';
+import { TREE_KINDS, forestAt, logPose, type FernSpot, type LitterSpot, type LogSpot, type RockSpot, type TreeSpot } from './layout';
 
 /** A kind of thing, as named in content/words.json (things): oak, pine, bush, rock, pond and so on. */
 export type ThingKind = string;
@@ -36,8 +36,22 @@ export function thingsFrom(
   groundAt = heightAt,
   ferns: readonly FernSpot[] = [],
   logs: readonly LogSpot[] = [],
+  sticks: readonly LitterSpot[] = [],
+  pebbles: readonly LitterSpot[] = [],
 ): Thing[] {
   const out: Thing[] = [];
+  // Small things get shapes a little bigger than they are, so they're easy to tap.
+  for (const s of sticks) {
+    const half = s.size / 2;
+    const dx = Math.cos(s.turn) * half;
+    const dz = -Math.sin(s.turn) * half;
+    const r = Math.max(0.07, s.size * 0.022);
+    out.push({ kind: 'stick', shapes: [{ type: 'log', ax: s.x - dx, ay: groundAt(s.x - dx, s.z - dz) + 0.02, az: s.z - dz, bx: s.x + dx, by: groundAt(s.x + dx, s.z + dz) + 0.02, bz: s.z + dz, r }] });
+  }
+  for (const p of pebbles) {
+    const g = groundAt(p.x, p.z);
+    out.push({ kind: 'pebble', shapes: [{ type: 'ball', x: p.x, y: g + p.size * 0.15, z: p.z, r: Math.max(0.08, p.size * 0.55), ry: Math.max(0.06, p.size * 0.35) }] });
+  }
   for (const l of logs) {
     const p = logPose(l, groundAt);
     out.push({ kind: 'log', shapes: [{ type: 'log', ax: p.ax, ay: p.ay, az: p.az, bx: p.bx, by: p.by, bz: p.bz, r: Math.max(p.ra, p.rb) }] });

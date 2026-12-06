@@ -9,8 +9,9 @@ import { skyAt } from '../sim/sky';
 import { driftCamera, makeHomeCamera, stageCamera } from './camera';
 import { makeCheckViews } from './checks';
 import { makeGrass } from './grass';
-import { fernSpots, forestAt, logSpots, rockSpots, solidsFrom, treeSpots } from '../sim/layout';
+import { fernSpots, forestAt, logSpots, pebbleSpots, rockSpots, solidsFrom, stickSpots, treeSpots } from '../sim/layout';
 import { makeFerns } from './ferns';
+import { makeLitter } from './litter';
 import { makeLogs } from './logs';
 import { Player, makePlayInput, type PlayInput, type View } from './player';
 import type { Quality } from './quality';
@@ -163,17 +164,22 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   const rocks = rockSpots();
   // People stand on the ground as it's drawn, so their feet don't sink in.
   const ground = drawnGround(quality.terrainStep);
-  const rockMeshes = makeRocks(rocks, rockShapes, quality.rockRange, ground);
+  const rockMeshes = makeRocks(rocks, rockShapes, quality.rockRange, quality.rockDetail, ground);
   scene.add(rockMeshes.group);
   const logs = logSpots();
   scene.add(makeLogs(logs, barkTextures.oak, ground));
+  // Sticks and pebbles, drawn near you only.
+  const sticks = stickSpots();
+  const pebbles = pebbleSpots();
+  const litter = makeLitter(sticks, pebbles, barkTextures.oak, quality.litterRange, ground);
+  scene.add(litter.group);
   const solids = solidsFrom(trees.shown, rocks, logs);
   // Ferns on the forest floor (laid out from all the trees, so they're the same on every setting).
   const fernList = fernSpots(allTrees, logs);
   const ferns = makeFerns(fernList, frond, sky, quality.fernRange, ground);
   scene.add(ferns.group);
   // What can be looked at (inspected): src/sim/things.ts.
-  const things = thingsFrom(trees.shown, rocks, ground, fernList, logs);
+  const things = thingsFrom(trees.shown, rocks, ground, fernList, logs, sticks, pebbles);
   const raycaster = new THREE.Raycaster();
 
   // You, other people, and the person on the creation screen.
@@ -322,6 +328,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     renderer.toneMappingExposure = lighting.exposure;
     trees.update(camera.position);
     rockMeshes.update(camera.position);
+    litter.update(camera.position);
     ferns.update(camera.position);
     if (mode === 'play') others.placeNames(camera, host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight, player.position);
     renderer.render(scene, camera);

@@ -83,9 +83,9 @@
       "pine": {
         "preset": "Pine Medium",
         "leaf": "pine",
-        "bark": "pine",
+        "bark": "oak",
         "leafTint": "#bda4ff",
-        "barkTint": "#ddfeff",
+        "barkTint": "#f4e4d6",
         "seed": 53,
         "height": 21,
         "thing": "pine",
@@ -112,7 +112,7 @@
             }
           }
         },
-        "barkLight": 2.4,
+        "barkLight": 1.7,
         "leafLight": 2.6
       },
       "fir": {
@@ -335,19 +335,29 @@
   },
   "ferns": {
     "_help": "Ferns on the forest floor. count is how many (more costs more to draw near you), in patches about patch metres across; size is how big (1 is fronds about a metre long); beyond is how far past the world's edge they go.",
-    "count": 6500,
+    "count": 9000,
     "patch": 9,
     "size": [0.8, 1.5],
     "beyond": 14
   },
   "logs": {
     "_help": "Fallen trees on the forest floor: how many, how long and how thick (metres).",
-    "count": 34,
-    "length": [3, 7.5],
-    "thick": [0.3, 0.66]
+    "count": 70,
+    "length": [2.2, 8],
+    "thick": [0.22, 0.7]
+  },
+  "sticks": {
+    "_help": "Fallen sticks and branches on the forest floor (drawn near you only): how many, and how long (metres).",
+    "count": 2200,
+    "length": [0.3, 1.6]
+  },
+  "pebbles": {
+    "_help": "Pebbles on the forest floor, bare ground and round the pond (drawn near you only): how many, and how big (metres across).",
+    "count": 2600,
+    "size": [0.04, 0.22]
   },
   "rocks": {
-    "_help": "Stones along the pond's edge, and boulders in the forest (on top of the rocks in the meadow and the forest further out). size is metres across.",
+    "_help": "Stones along the pond's edge, boulders and rocks in the forest (on top of the rocks in the meadow and the forest further out). size is metres across.",
     "shore": {
       "count": 18,
       "seed": 40213,
@@ -355,8 +365,13 @@
     },
     "forest": {
       "_help": "Boulders among the trees where people can reach them: how many, and how big (metres across).",
-      "count": 26,
+      "count": 48,
       "size": [0.9, 2.6]
+    },
+    "stones": {
+      "_help": "Rocks of all sizes among the trees, some with a smaller one or two beside them: how many, and how big (metres across).",
+      "count": 110,
+      "size": [0.25, 1.1]
     }
   },
   "grass": {

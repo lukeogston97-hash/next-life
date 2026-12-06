@@ -33,7 +33,7 @@ Luke's realistic online survival game, and a social experiment: one shared world
 - index.html: the page and the loading screen. src/main.ts starts everything.
 - release/: the saved release copy (made by `npm run release`, never edited by hand). site/: files for the site's root.
 - src/ui/: the home screen and panels (Preact, TSX). src/ui/style.css has the look, src/ui/fonts.css the two typefaces.
-- src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, water, grass, trees, ferns, logs, rocks, camera. src/world/quality.ts has each setting's draw distances and budgets. src/world/view.ts puts it together; src/world/checks.ts has the views for checking the look.
+- src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, water, grass, trees, ferns, logs, rocks, litter (sticks and pebbles), camera. src/world/quality.ts has each setting's draw distances and budgets. src/world/view.ts puts it together; src/world/checks.ts has the views for checking the look.
 - src/sim/: rules shared with the server. Plain TypeScript: no three.js, no page. The world clock, sun and moon, land and pond, layout, walking, needs, people, spawn, and the messages (protocol.ts).
 - src/world/people/: realistic people (shape, fitting, materials, movement). src/world/others.ts: other players. src/net/client.ts: talking to the server.
 - server/: the game server (Cloudflare Worker + Durable Object per world, SQLite), deployed from main via wrangler.jsonc. docs/design/online.md.

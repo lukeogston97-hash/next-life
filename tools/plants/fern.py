@@ -1,7 +1,8 @@
 """Draws the fern frond texture: public/assets/plants/fern.webp (our own, made here, no outside source).
 
 A frond is a central stem with leaflets down both sides, widest about a third of the way up and tapering to
-the tip, each leaflet lobed along its edges. Drawn three times bigger and shrunk, so the edges are smooth.
+the tip, each leaflet lobed along its edges, with clear gaps between them so the frond still looks like a
+fern from a few metres away. Drawn three times bigger and shrunk, so the edges are smooth.
 
     python3 tools/plants/fern.py
 """
@@ -26,7 +27,7 @@ def frond_width(t: float) -> float:
     """Half the frond's width (a share of the image width) at t: 0 at the base, 1 at the tip."""
     if t <= 0 or t >= 1:
         return 0.0
-    return 0.47 * math.sin(math.pi * t ** 0.62) ** 0.85 * (1 - t) ** 0.18
+    return 0.48 * math.sin(math.pi * t ** 0.7) ** 0.8 * (1 - t) ** 0.25
 
 
 def stem_at(t: float):
@@ -39,13 +40,13 @@ def stem_at(t: float):
 def draw():
     img = Image.new('RGBA', (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    base_green = (74, 104, 38)
-    young = (112, 140, 52)
-    old = (104, 96, 44)
+    base_green = (88, 122, 42)
+    young = (132, 164, 62)
+    old = (112, 108, 48)
 
-    pairs = 25
+    pairs = 19
     for i in range(pairs):
-        t = 0.06 + 0.9 * (i / pairs) ** 0.93
+        t = 0.07 + 0.9 * (i / pairs) ** 0.9
         for side in (-1, 1):
             tt = min(0.985, t + (0.012 if side > 0 else 0))
             half = frond_width(tt)
@@ -53,9 +54,9 @@ def draw():
                 continue
             sx, sy = stem_at(tt)
             # Leaflets point out and up towards the tip, curving up a little more at their ends.
-            angle = math.radians(58 + 10 * tt + rng.uniform(-4, 4))
+            angle = math.radians(62 + 10 * tt + rng.uniform(-4, 4))
             length = half * W * SS / math.sin(angle) * rng.uniform(0.93, 1.03)
-            width = length * (0.088 + 0.022 * (1 - tt))
+            width = length * (0.07 + 0.02 * (1 - tt))
             lobes = max(4, int(length / (W * SS) * 34))
             colour = mix(base_green, young, tt * 0.55 + rng.uniform(-0.12, 0.12))
             if tt < 0.25:

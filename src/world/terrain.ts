@@ -31,7 +31,7 @@ export function makeLandTexture(): THREE.DataTexture {
       const k = (j * n + i) * 4;
       data[k] = half(heightAt(x, z));
       // In the forest, grass only in patches where light gets in.
-      const forest = forestAt(x, z) * (1 - 0.65 * ease(0.15, 0.65, forestGrass(x / 11, z / 11)));
+      const forest = forestAt(x, z) * (1 - 0.75 * ease(0.05, 0.6, forestGrass(x / 11, z / 11)));
       data[k + 1] = half(1 - forest);
       data[k + 2] = half(bare);
       data[k + 3] = half(reedsAt(x, z));

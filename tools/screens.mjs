@@ -101,8 +101,8 @@ for (const size of sizes) {
       const before = await page.evaluate(() => window.__nl.where());
       await page.screenshot({ path: `tools/out/${name}-play.png` });
       if (size.mobile) {
-        // Inspecting: only what's within reach (the ground at your feet, here) can be inspected, and
-        // tapping it shows its name. Far away things (up the screen) can't be.
+        // Inspecting: only what's within reach (the ground at your feet, here) can be inspected. Tapping
+        // it brings up its menu, and Inspect shows its name. Far away things (up the screen) can't be.
         const target = await page.evaluate((names) => {
           for (let y = 0.97; y > 0.4; y -= 0.03) {
             for (let x = 0.3; x < 0.7; x += 0.05) {
@@ -123,8 +123,11 @@ for (const size of sizes) {
             fire('pointerup');
           }, target);
           await page.waitForTimeout(400);
+          await page.screenshot({ path: `tools/out/${name}-menu.png` });
+          await page.locator('.tap-action').tap({ timeout: 5000 }).catch(() => errors.push('inspect: no menu after tapping'));
+          await page.waitForTimeout(400);
           const shown = await page.locator('.seen').innerText().catch(() => '');
-          console.log(`  inspect: tapped ${target.kind}, shows "${shown}"`);
+          console.log(`  inspect: tapped ${target.kind}, then Inspect, shows "${shown}"`);
           if (shown !== (W.things[target.kind] ?? target.kind)) errors.push(`inspect: tapped ${target.kind} but it shows "${shown}"`);
           await page.screenshot({ path: `tools/out/${name}-inspect.png` });
         }

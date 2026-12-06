@@ -8,22 +8,29 @@ import type { SkyUniforms } from './sky';
 
 const { cameraPosition, clamp, dot, mix, normalize, positionLocal, positionWorld, pow, sin, texture, time, uv, vec3 } = T;
 
-/** One clump of fronds round a middle, arching out and down. Sizes are for fronds about a metre long. */
+/**
+ * One clump of fronds round a middle, arching out and down: a few younger ones standing up in the middle,
+ * longer ones round them leaning out further. Sizes are for fronds about a metre long.
+ */
 function clumpGeometry(seed: number, fronds: number, spread: number): THREE.BufferGeometry {
   const rand = mulberry32(seed);
   const pos: number[] = [];
   const uvs: number[] = [];
   const index: number[] = [];
-  const along = 7;
+  const along = 5;
+  const inner = Math.round(fronds * 0.3);
   for (let f = 0; f < fronds; f++) {
-    const length = 0.78 + rand() * 0.32;
-    const width = length * 0.5;
-    const turn = (f / fronds) * Math.PI * 2 + (rand() - 0.5) * 0.7;
+    const middle = f < inner;
+    const length = middle ? 0.62 + rand() * 0.2 : 0.8 + rand() * 0.35;
+    // Long and narrow, as the frond's picture is drawn to fill the strip.
+    const width = length * 0.36;
+    const ring = middle ? f / inner : (f - inner) / (fronds - inner);
+    const turn = ring * Math.PI * 2 + (middle ? 0.4 : 0) + (rand() - 0.5) * 0.6;
     const out = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
     const side = new THREE.Vector3(-out.z, 0, out.x);
-    // Rises steeply from the middle, then arches over towards the ground.
-    const rise = 1.2 + rand() * 0.2 - spread * 0.3;
-    const droop = 0.95 + rand() * 0.45 + spread * 0.3;
+    // Rises steeply from the middle, then arches over towards the ground; the outer ones lean further.
+    const rise = middle ? 1.32 + rand() * 0.15 : 1.05 + rand() * 0.25 - spread * 0.25;
+    const droop = middle ? 0.6 + rand() * 0.3 : 1.0 + rand() * 0.45 + spread * 0.3;
     const at = new THREE.Vector3().addScaledVector(out, 0.04);
     const base = pos.length / 3;
     for (let k = 0; k <= along; k++) {
@@ -62,7 +69,8 @@ function clumpGeometry(seed: number, fronds: number, spread: number): THREE.Buff
 
 function fernMaterial(frond: THREE.Texture, sky: SkyUniforms): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8, metalness: 0, alphaTest: 0.5 });
-  const leaf = texture(frond, uv());
+  // A little sharper than the screen size asks for, so the leaflets stay apart a few metres away.
+  const leaf = texture(frond, uv()).bias(-0.6);
   // Darker low in the clump, where the fronds shade each other.
   const col = leaf.rgb.mul(mix(0.55, 1.05, uv().y));
   mat.colorNode = col;
@@ -74,7 +82,7 @@ function fernMaterial(frond: THREE.Texture, sky: SkyUniforms): THREE.MeshStandar
   mat.positionNode = p.add(vec3(sin(time.mul(1.3).add(phase)), 0, sin(time.mul(1.1).add(phase.mul(1.4)))).mul(tip.mul(0.035)));
   // Light through the fronds when looking towards the sun.
   const view = normalize(positionWorld.sub(cameraPosition));
-  const through = pow(clamp(dot(view, normalize(sky.sunDir)), 0.0, 1.0), 3.0).mul(0.2);
+  const through = pow(clamp(dot(view, normalize(sky.sunDir)), 0.0, 1.0), 2.5).mul(0.32);
   mat.emissiveNode = sky.sunLight.mul(col).mul(through);
   return mat;
 }
@@ -90,7 +98,7 @@ export function makeFerns(spots: readonly FernSpot[], frond: THREE.Texture, sky:
   const group = new THREE.Group();
   group.name = 'ferns';
   const material = fernMaterial(frond, sky);
-  const kinds = [clumpGeometry(7, 9, 0), clumpGeometry(11, 12, 1)].map((geo, kind) => {
+  const kinds = [clumpGeometry(7, 14, 0), clumpGeometry(11, 18, 1)].map((geo, kind) => {
     const list = spots.filter((s) => s.kind === kind);
     const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
     mesh.receiveShadow = true;

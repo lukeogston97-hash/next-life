@@ -56,6 +56,9 @@ const SEED_ROCKS = 18_922_604;
 const SEED_FERNS = 40_116_337;
 const SEED_UNDERGROWTH = 27_480_559;
 const SEED_LOGS = 63_201_874;
+const SEED_STONES = 90_442_113;
+const SEED_STICKS = 15_873_391;
+const SEED_PEBBLES = 34_655_208;
 
 /** How much of the forest floor is at x, z, 0 (the meadow) to 1 (well into the trees): needles and leaf
  *  litter instead of grass, and ferns. */
@@ -220,16 +223,41 @@ export function rockSpots(): RockSpot[] {
   // Boulders among the trees where people can reach them, clear of trunks.
   const boulders = world.rocks.forest;
   const trunks = treeSpots().filter((t) => !TREE_KINDS[t.kind]?.bush && !t.far);
+  const clear = (x: number, z: number, size: number) =>
+    !trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < (size * 0.55 + 0.6) ** 2) &&
+    !rocks.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < ((o.size + size) * 0.5 + 0.5) ** 2);
   for (let n = 0, placed = 0; n < boulders.count * 20 && placed < boulders.count; n++) {
     const x = (rand() * 2 - 1) * (WORLD_HALF + 14);
     const z = (rand() * 2 - 1) * (WORLD_HALF + 14);
     const size = boulders.size[0] + (boulders.size[1] - boulders.size[0]) * rand() ** 1.5;
     const flat = 0.65 + rand() * 0.35;
     if (forestAt(x, z) < 0.6) continue;
-    if (trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < (size * 0.55 + 0.6) ** 2)) continue;
-    if (rocks.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < ((o.size + size) * 0.5 + 0.5) ** 2)) continue;
+    if (!clear(x, z, size)) continue;
     add(x, z, size, flat);
     placed++;
+  }
+  // Rocks of all sizes among the trees, some in little groups, a few out at the forest's edge.
+  const stones = world.rocks.stones;
+  const srand0 = mulberry32(SEED_STONES);
+  const addStone = (x: number, z: number, size: number) =>
+    rocks.push({ kind: Math.floor(srand0() * 3) as RockKind, x, z, size, turn: srand0() * Math.PI * 2, tilt: (srand0() - 0.5) * 0.6, flat: 0.55 + srand0() * 0.4 });
+  for (let n = 0, placed = 0; n < stones.count * 20 && placed < stones.count; n++) {
+    const x = (srand0() * 2 - 1) * (WORLD_HALF + 14);
+    const z = (srand0() * 2 - 1) * (WORLD_HALF + 14);
+    const size = stones.size[0] + (stones.size[1] - stones.size[0]) * srand0() ** 2;
+    if (forestAt(x, z) < 0.3 || pondReach(x, z) < 1.4 || !clear(x, z, size)) continue;
+    addStone(x, z, size);
+    placed++;
+    // Now and then a smaller one or two beside it.
+    for (let k = 0; k < 2; k++) {
+      if (srand0() > 0.35) continue;
+      const a = srand0() * Math.PI * 2;
+      const d = size * (0.7 + srand0() * 0.6);
+      const small = size * (0.35 + srand0() * 0.35);
+      const sx = x + Math.cos(a) * d;
+      const sz = z + Math.sin(a) * d;
+      if (small >= stones.size[0] * 0.7 && clear(sx, sz, small)) addStone(sx, sz, small);
+    }
   }
   // Flat stones along the pond's edge, some half in the water.
   const shore = world.rocks.shore;
@@ -312,6 +340,46 @@ export function logSpots(): LogSpot[] {
   return logs;
 }
 
+/** A small thing lying on the ground: a stick (fallen twig or branch) or a pebble. size is its length or width in metres. */
+export interface LitterSpot { x: number; z: number; turn: number; size: number; kind: number; tint: number }
+
+/** Sticks on the forest floor, more under the trees and round fallen logs, where people can reach them. */
+export function stickSpots(): LitterSpot[] {
+  const f = world.sticks;
+  const rand = mulberry32(SEED_STICKS);
+  const trunks = treeSpots().filter((t) => !TREE_KINDS[t.kind]?.bush && !t.far);
+  const out: LitterSpot[] = [];
+  for (let n = 0; n < f.count * 12 && out.length < f.count; n++) {
+    const x = (rand() * 2 - 1) * (WORLD_HALF + 16);
+    const z = (rand() * 2 - 1) * (WORLD_HALF + 16);
+    const forest = forestAt(x, z);
+    if (rand() > forest * 0.9 + 0.04 || pondReach(x, z) < 1.3) continue;
+    const size = f.length[0] + (f.length[1] - f.length[0]) * rand() ** 1.6;
+    if (trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 0.4)) continue;
+    out.push({ x, z, turn: rand() * Math.PI * 2, size, kind: Math.floor(rand() * 3), tint: rand() });
+  }
+  return out;
+}
+
+/** Pebbles: on the forest floor, on bare ground and round the pond, a few in the meadow. */
+export function pebbleSpots(): LitterSpot[] {
+  const f = world.pebbles;
+  const rand = mulberry32(SEED_PEBBLES);
+  const out: LitterSpot[] = [];
+  for (let n = 0; n < f.count * 12 && out.length < f.count; n++) {
+    const x = (rand() * 2 - 1) * (WORLD_HALF + 16);
+    const z = (rand() * 2 - 1) * (WORLD_HALF + 16);
+    const reach = pondReach(x, z);
+    // Not in the water, but thick along its edge.
+    if (reach < 0.98) continue;
+    const want = 0.06 + 0.6 * forestAt(x, z) + 0.7 * bareAt(x, z) + (reach < 1.2 ? 0.8 : 0);
+    if (rand() > want) continue;
+    const size = f.size[0] + (f.size[1] - f.size[0]) * rand() ** 2.2;
+    out.push({ x, z, turn: rand() * Math.PI * 2, size, kind: Math.floor(rand() * 3), tint: rand() });
+  }
+  return out;
+}
+
 /** A fern: where, which way it's turned, how big (1 is fronds about a metre long), and its shade of green. */
 export interface FernSpot { x: number; z: number; turn: number; size: number; tint: number; kind: number }
 
@@ -331,7 +399,7 @@ export function fernSpots(trees: readonly TreeSpot[], logs: readonly LogSpot[] =
     const z = (rand() * 2 - 1) * reach;
     const forest = forestAt(x, z);
     if (forest < 0.12) continue;
-    const want = forest * smoothstep(-0.3, 0.4, patches(x / f.patch, z / f.patch));
+    const want = forest * smoothstep(-0.45, 0.3, patches(x / f.patch, z / f.patch));
     if (rand() > want || bareAt(x, z) > 0.55) continue;
     if (trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 0.8)) continue;
     if (logs.some((l) => { const e = logEnds(l); return fromLine(x, z, e.ax, e.az, e.bx, e.bz) < l.thick / 2 + 0.15; })) continue;

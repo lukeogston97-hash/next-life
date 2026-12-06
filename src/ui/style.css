@@ -281,7 +281,7 @@ button:focus-visible {
 }
 
 /* Inspecting: a small dot to aim with while the world has the mouse, and the name of what you
-   looked at, just below where you tapped or aimed, fading after a moment. */
+   inspected, just below where you tapped or aimed, fading after a moment. */
 .aim {
   position: fixed;
   left: 0;
@@ -313,6 +313,39 @@ button:focus-visible {
 }
 
 .seen.is-going { opacity: 0; }
+
+/* The menu for a thing you tapped or clicked (src/ui/Play.tsx): the same light shade as the play buttons. */
+.tap-menu {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: 0.4rem;
+  z-index: 3;
+  animation: tap-menu-in 0.16s ease-out;
+}
+
+@keyframes tap-menu-in {
+  from { opacity: 0; }
+}
+
+.tap-action {
+  height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.3rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: rgb(var(--shade) / 0.32);
+  touch-action: manipulation;
+}
+
+.tap-action:active { background: rgb(var(--shade) / 0.5); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-menu { animation: none; }
+}
 
 /* The joystick shows wherever the left thumb lands, only while it's held. */
 .joy-base,

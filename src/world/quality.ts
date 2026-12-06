@@ -25,9 +25,12 @@ export interface Quality {
   middleTriangles: number;
   middleShadows: boolean;
   pictureSize: number;
-  /** Ferns are drawn this far from the camera (metres), and rocks this far (boulders a little further). */
+  /** Ferns are drawn this far from the camera (metres), rocks this far (boulders a little further; within
+   *  rockDetail in their full shape, with shadows), and sticks and pebbles this far. */
   fernRange: number;
   rockRange: number;
+  rockDetail: number;
+  litterRange: number;
   /** Terrain grid: metres per square. */
   terrainStep: number;
   /** Other people: how many bodies at once (the nearest), and whether they cast shadows. */
@@ -35,9 +38,9 @@ export interface Quality {
 }
 
 export const QUALITY: Record<QualityLevel, Quality> = {
-  low: { level: 'low', maxPixelRatio: 1, antialias: false, shadowSize: 0, grassSide: 150, grassSize: 18, farTrees: 0.35, treeDetail: 12, treeMiddle: 26, nearTriangles: 100_000, middleTriangles: 90_000, middleShadows: false, pictureSize: 256, fernRange: 14, rockRange: 35, terrainStep: 2, people: { bodies: 8, shadows: false } },
-  medium: { level: 'medium', maxPixelRatio: 1.5, antialias: false, shadowSize: 1024, grassSide: 210, grassSize: 23, farTrees: 0.6, treeDetail: 18, treeMiddle: 36, nearTriangles: 140_000, middleTriangles: 120_000, middleShadows: true, pictureSize: 256, fernRange: 18, rockRange: 45, terrainStep: 1.5, people: { bodies: 12, shadows: false } },
-  high: { level: 'high', maxPixelRatio: 2, antialias: true, shadowSize: 2048, grassSide: 300, grassSize: 30, farTrees: 1, treeDetail: 34, treeMiddle: 55, nearTriangles: 600_000, middleTriangles: 450_000, middleShadows: true, pictureSize: 512, fernRange: 30, rockRange: 80, terrainStep: 1, people: { bodies: 24, shadows: true } },
+  low: { level: 'low', maxPixelRatio: 1, antialias: false, shadowSize: 0, grassSide: 150, grassSize: 18, farTrees: 0.35, treeDetail: 12, treeMiddle: 26, nearTriangles: 100_000, middleTriangles: 90_000, middleShadows: false, pictureSize: 256, fernRange: 14, rockRange: 35, rockDetail: 8, litterRange: 10, terrainStep: 2, people: { bodies: 8, shadows: false } },
+  medium: { level: 'medium', maxPixelRatio: 1.5, antialias: false, shadowSize: 1024, grassSide: 210, grassSize: 23, farTrees: 0.6, treeDetail: 18, treeMiddle: 36, nearTriangles: 140_000, middleTriangles: 120_000, middleShadows: true, pictureSize: 256, fernRange: 16, rockRange: 45, rockDetail: 14, litterRange: 15, terrainStep: 1.5, people: { bodies: 12, shadows: false } },
+  high: { level: 'high', maxPixelRatio: 2, antialias: true, shadowSize: 2048, grassSide: 300, grassSize: 30, farTrees: 1, treeDetail: 34, treeMiddle: 55, nearTriangles: 600_000, middleTriangles: 450_000, middleShadows: true, pictureSize: 512, fernRange: 26, rockRange: 80, rockDetail: 24, litterRange: 26, terrainStep: 1, people: { bodies: 24, shadows: true } },
 };
 
 const KEY = 'next-life:quality';
