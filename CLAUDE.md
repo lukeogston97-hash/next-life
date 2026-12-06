@@ -27,7 +27,7 @@ Luke's realistic online survival game, and a social experiment: one shared world
 - `npm run budget` before pushing anything that adds to the world: it fails if a phone would draw too much. What's drawn must depend only on what's near you, never on the world's size.
 - `npm run screens` saves screenshots (phone and computer, day and night) to tools/out/ when the look changes. Look at them before telling Luke it's done.
 - When a decision is made, add it to its file in docs/design/ (and here only if it always applies).
-- After each change, tell Luke in a few short lines what changed and what to try.
+- After each change, tell Luke in a few short lines what changed and what to try, and always give him the test link (Luke, 6 Dec 2026).
 
 ## Where things are
 - index.html: the page and the loading screen. src/main.ts starts everything.
