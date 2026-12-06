@@ -23,9 +23,8 @@ export interface Walker {
 }
 
 export const WALK = {
-  /** A steady walk and a run, metres a second. */
+  /** A steady walk, metres a second. People only walk (Luke, 6 Dec 2026: no running). */
   walkSpeed: 1.4,
-  runSpeed: 3.6,
   /** How wide a person is: half their shoulder width. */
   radius: 0.3,
   /** How quickly they reach the speed they want (higher is snappier). */
@@ -36,19 +35,18 @@ export const WALK = {
 
 /**
  * Moves a person on for dt seconds. (wantX, wantZ) is the direction they want to go in the world,
- * up to length 1 for full speed (a joystick pushed halfway is half speed).
+ * up to length 1 for full walking speed (shorter to slow down).
  */
 export function walkStep(
   w: Walker,
   wantX: number,
   wantZ: number,
-  run: boolean,
   dt: number,
   solids: readonly Solid[],
   barriers: readonly Barrier[] = [],
 ): Walker {
   const len = Math.hypot(wantX, wantZ);
-  const top = run ? WALK.runSpeed : WALK.walkSpeed;
+  const top = WALK.walkSpeed;
   const k = len > 1 ? top / len : top;
   const t = 1 - Math.exp(-WALK.ease * dt);
   let vx = w.vx + (wantX * k - w.vx) * t;

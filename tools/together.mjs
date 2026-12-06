@@ -63,11 +63,21 @@ try {
   await b.waitForFunction(() => window.__nl.others() >= 1, null, { timeout: 20_000 }).catch(() => null);
   check((await b.evaluate(() => window.__nl.others())) >= 1, 'the second player sees the first');
   check((await a.evaluate(() => window.__nl.others())) >= 1, 'the first player sees the second');
-  // A walks; B sees A move.
+  // A walks (a click on the ground ahead, then Walk here, as in Pocket Life); B sees A move.
   const seen0 = await b.evaluate(() => window.__nl.where());
-  await a.keyboard.down('KeyW');
+  const spot = await a.evaluate(() => {
+    for (let y = 0.42; y > 0.2; y -= 0.02) {
+      const p = window.__nl.pick(innerWidth * 0.5, innerHeight * y);
+      if (p && p.ground) return { x: innerWidth * 0.5, y: innerHeight * y };
+    }
+    return null;
+  });
+  check(spot !== null, 'there is ground ahead of A to walk to');
+  if (spot) {
+    await a.mouse.click(spot.x, spot.y);
+    await a.locator('.act-btn', { hasText: W.play.walkHere }).click({ timeout: 5000 });
+  }
   await a.waitForTimeout(2000);
-  await a.keyboard.up('KeyW');
   await b.waitForTimeout(1500);
   await b.screenshot({ path: 'tools/out/together-b.png' });
   check(seen0.mode === 'play', 'both are playing');

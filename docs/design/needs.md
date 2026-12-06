@@ -15,17 +15,17 @@ Built 5 to 6 Dec 2026 (v0.0.1 test 3).
 - At 20% or less the ring and icon turn soft red (#f0896c).
 
 ## The numbers (content/needs.json)
-| Need | Standing | Walking | Running | When empty |
-| --- | --- | --- | --- | --- |
-| Hunger | 0.2 an hour (empty in about 3 weeks) | 0.3 | 0.5 | health drops 0.42 an hour (about 10 days) |
-| Thirst | 1.67 an hour (empty in about 2.5 days) | 2.4 | 4.5 | health drops 8.3 an hour (about 12 hours) |
-| Energy | 5.5 an hour (empty in about 18 hours) | 7.5 | 18 | health drops 0.85 an hour, and no running |
+| Need | Standing | Walking | When empty |
+| --- | --- | --- | --- |
+| Hunger | 0.2 an hour (empty in about 3 weeks) | 0.3 | health drops 0.42 an hour (about 10 days) |
+| Thirst | 1.67 an hour (empty in about 2.5 days) | 2.4 | health drops 8.3 an hour (about 12 hours) |
+| Energy | 5.5 an hour (empty in about 18 hours) | 7.5 | health drops 0.85 an hour |
 
 - Health only drops while something is empty. Someone left standing dies of thirst in a little under 3 days.
 - Change the numbers in content/needs.json: the server and the game both read it.
 
 ## How it works
-- The server decides (src/sim/needs.ts, shared with the game). It keeps each person's needs and what they're doing (standing, walking, running) since a moment in time, and works needs out exactly from that, with no ticking.
+- The server decides (src/sim/needs.ts, shared with the game). It keeps each person's needs and what they're doing (standing or walking: no running since 6 Dec 2026) since a moment in time, and works needs out exactly from that, with no ticking.
 - The server works out when each person will die and sets a wake-up (a Durable Object alarm) for the first one, so people die at the right moment even when nobody is playing.
 - The game shows the rings from the server's numbers, run on with what you're doing, and the server corrects them whenever what you're doing changes.
 - When your person dies you see what they died of and how long they lived, then Next life.

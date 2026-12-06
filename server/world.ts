@@ -1,7 +1,7 @@
 // One world: everyone in it, saved in its own small database, with a live connection to each player
 // who is playing. The server decides everything; games only ask (docs/design/online.md).
 import { DurableObject } from 'cloudflare:workers';
-import { GAITS, advanceNeeds, canRun, completeNeeds, freshNeeds, secondsUntilDeath, type Needs } from '../src/sim/needs';
+import { GAITS, advanceNeeds, completeNeeds, freshNeeds, secondsUntilDeath, type Needs } from '../src/sim/needs';
 import { checkLook, checkName, randomEyes, type Look } from '../src/sim/people';
 import { pondBarrier, WORLD_HALF } from '../src/sim/land';
 import { pickSpawn } from '../src/sim/spawn';
@@ -287,13 +287,14 @@ export class World extends DurableObject<WorldEnv> {
     const live = this.liveFor(who.person, now);
     if (!live) return;
     if (![msg.x, msg.z, msg.yaw, msg.g].every(Number.isFinite)) return;
-    let g = Math.max(0, Math.min(2, Math.round(msg.g)));
-    // Nothing faster than a run, give or take the network.
+    // Standing or walking: people don't run (Luke, 6 Dec 2026).
+    const g = Math.max(0, Math.min(1, Math.round(msg.g)));
+    // Nothing faster than a walk, give or take the network.
     const dt = Math.min(2, Math.max(0.05, (now - live.at) / 1000));
     const lim = WORLD_HALF - WALK.edgeMargin;
     let x = Math.max(-lim, Math.min(lim, msg.x));
     let z = Math.max(-lim, Math.min(lim, msg.z));
-    if (Math.hypot(x - live.x, z - live.z) > WALK.runSpeed * 1.35 * dt + 0.75) {
+    if (Math.hypot(x - live.x, z - live.z) > WALK.walkSpeed * 1.5 * dt + 0.75) {
       send(ws, { t: 'pos', x: live.x, z: live.z });
       return;
     }
@@ -306,8 +307,7 @@ export class World extends DurableObject<WorldEnv> {
     if (g !== live.g) {
       const row = this.row(who.person);
       if (!row || row.died) return;
-      if (g === 2 && !canRun(this.needsNow(row, now).needs)) g = 1;
-      if (g !== live.g) this.changeAct(row, g, now, ws);
+      this.changeAct(row, g, now, ws);
     }
     Object.assign(live, { x, z, yaw, g, at: now });
     if (g === 0 || now - live.savedAt > SAVE_EVERY_MS) this.savePosition(who.person, live, now);
@@ -357,7 +357,7 @@ export class World extends DurableObject<WorldEnv> {
       this.settleDeaths(now);
       return;
     }
-    const death = secondsUntilDeath(out.needs, GAITS[act]);
+    const death = secondsUntilDeath(out.needs, GAITS[act] ?? 'idle');
     const diesAt = Number.isFinite(death.seconds) ? Math.round(now + death.seconds * 1000) : null;
     this.sql.exec(
       'UPDATE people SET needs = ?, needs_at = ?, act = ?, dies_at = ? WHERE id = ?',

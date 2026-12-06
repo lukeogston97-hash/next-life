@@ -24,7 +24,7 @@ Every decision gets checked against these (more in docs/vision.md).
 - No stealing (Luke, 5 Dec 2026, after the vision document listed it) and no player-versus-player killing.
 - A full reset at the 1.0 release: all players and all world data (Luke, 5 Dec 2026). Before that, the world can be reset when needed.
 - Graphics: do the best we can, but it must load and run smoothly, always. Smooth beats pretty (Luke, 5 Dec 2026).
-- Camera: first person and third person, with switching (vision document). The walking test has both, with a stand-in body: docs/design/playing.md.
+- Camera: third person only, following your person like Pocket Life's (Luke, 6 Dec 2026: first person dropped; the vision document had both): docs/design/playing.md.
 - Real time for nature too: a planted tree takes years and crops take months (Luke: "that's the play of the game").
 - Monetisation: not decided. Build nothing for it until it's agreed, and never pay-to-win.
 - Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server is a Cloudflare Worker with a Durable Object per world (docs/design/online.md). When players can change the world, it will be saved in map squares that only store what they changed.
@@ -37,7 +37,7 @@ Every decision gets checked against these (more in docs/vision.md).
 - The world: a pond in the middle of the clearing, more kinds of tree (birch, pine), shore stones, reeds and wildflowers (5 Dec 2026). docs/design/world-look.md.
 
 ## Not decided yet
-- Controls: the walking test uses W A S D and mouse on a computer, and a joystick with drag to look on a phone (docs/design/playing.md). Settle them once Luke has tried it on both. Tapping to look at and use almost anything comes later, with items.
+- Controls: tap to walk on a phone and a computer, like Pocket Life, with a tap menu for things (Inspect, Walk here); walking only, no running (Luke, 6 Dec 2026): docs/design/playing.md. Using things comes later, from that menu.
 - Whether players can take apart or damage what other people built, and how property is protected while ownership is left to players (the vision: ownership comes from communities and agreements).
 - What a new person starts with (they start with nothing for now, at a random spot by the pond).
 - What's left behind when someone dies (the body, belongings). For now a dead person simply goes from the world.

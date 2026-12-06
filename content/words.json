@@ -44,16 +44,15 @@
   },
   "play": {
     "menu": "Menu",
-    "switchView": "Switch view",
-    "switchViewKey": "Switch view (V)",
     "needs": { "health": "Health", "hunger": "Hunger", "thirst": "Thirst", "energy": "Energy" },
     "reconnecting": "Reconnecting",
     "elsewhere": "Playing on another device",
     "playHere": "Play here",
-    "inspect": "Inspect"
+    "inspect": "Inspect",
+    "walkHere": "Walk here"
   },
   "things": {
-    "_help": "What things are called when you inspect them (tap or click a thing within reach, then Inspect). The kinds come from content/world.json (trees.kinds thing) and src/sim/things.ts.",
+    "_help": "What things are called when you inspect them (tap or click a thing, then Inspect). The kinds come from content/world.json (trees.kinds thing) and src/sim/things.ts.",
     "oak": "Oak tree",
     "ash": "Ash tree",
     "birch": "Birch tree",

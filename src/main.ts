@@ -57,7 +57,7 @@ async function start() {
     status.backend = view.backend;
     status.where = () => view.where();
     status.others = () => view.others.count;
-    status.inspect = (x: number, y: number) => view.inspect(x, y);
+    status.pick = (x: number, y: number) => view.pick(x, y);
     await ready;
     status.ready = true;
     render(

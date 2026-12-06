@@ -3,9 +3,9 @@
 import data from '../../content/needs.json';
 
 /** What the person is doing, which sets how fast their needs drop. Standing still is 'idle'. */
-export type Activity = 'idle' | 'walk' | 'run';
-/** Gaits as sent over the network: 0 idle, 1 walk, 2 run. */
-export const GAITS: readonly Activity[] = ['idle', 'walk', 'run'];
+export type Activity = 'idle' | 'walk';
+/** Gaits as sent over the network: 0 idle, 1 walk. (2 was running, gone since 6 Dec 2026: anything else is idle.) */
+export const GAITS: readonly Activity[] = ['idle', 'walk'];
 
 /** Every need, 0 (empty) to 100 (full). */
 export type Needs = Record<string, number>;
@@ -13,7 +13,7 @@ export type Needs = Record<string, number>;
 interface NeedRule {
   start: number;
   perHour?: Record<Activity, number>;
-  whenEmpty?: { healthPerHour: number; noRunning?: boolean };
+  whenEmpty?: { healthPerHour: number };
 }
 
 const RULES = data.needs as Record<string, NeedRule>;
@@ -38,14 +38,6 @@ export function completeNeeds(saved: Partial<Needs> | null | undefined): Needs {
   return out;
 }
 
-/** False while an empty need stops running (empty energy). */
-export function canRun(needs: Needs): boolean {
-  for (const id of NEED_ORDER) {
-    if (RULES[id].whenEmpty?.noRunning && needs[id] <= 0) return false;
-  }
-  return true;
-}
-
 export interface Outcome {
   needs: Needs;
   /** Seconds from the start until death, when the person dies within the time. */
@@ -65,7 +57,7 @@ export function advanceNeeds(start: Needs, activity: Activity, seconds: number):
   if (needs[HEALTH] <= 0) return { needs, diedAfter: 0, cause: emptiest(needs) };
   // At most one step per need running out, plus the last.
   for (let guard = 0; guard < NEED_ORDER.length + 2 && left > 0; guard++) {
-    const act = activity === 'run' && !canRun(needs) ? 'walk' : activity;
+    const act = activity;
     let healthRate = 0;
     let step = left;
     for (const id of NEED_ORDER) {

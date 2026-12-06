@@ -1,6 +1,7 @@
 // The world: sets up three.js, loads what the world needs, and draws it every frame with the sky
 // following the world clock. On the home screen the camera drifts round the clearing; on the creation
-// screen it looks at the person being made; while playing it follows your person (src/world/player.ts).
+// screen it looks at the person being made; while playing it follows your person (src/world/follow.ts),
+// who walks where you tap (src/world/player.ts), like Pocket Life.
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
@@ -13,12 +14,15 @@ import { fernSpots, forestAt, logSpots, pebbleSpots, rockSpots, solidsFrom, stic
 import { makeFerns } from './ferns';
 import { makeLitter } from './litter';
 import { makeLogs } from './logs';
-import { Player, makePlayInput, type PlayInput, type View } from './player';
+import { FollowCamera, type CameraKeys } from './follow';
+import { Player } from './player';
+import { PathGrid } from '../sim/paths';
 import type { Quality } from './quality';
 import { loadRockShapes, makeRocks } from './rocks';
 import { SkyLighting, makeSkyDome, makeSkyUniforms } from './sky';
 import { drawnGround, makeGround, makeLandTexture } from './terrain';
-import { inspectAlong, thingsFrom, type ThingKind } from '../sim/things';
+import { REACH, lookAlong, thingsFrom, type Seen } from '../sim/things';
+import { pondBarrier } from '../sim/land';
 import { makeTrees } from './trees';
 import { makeWater } from './water';
 import { Person } from './people/person';
@@ -39,12 +43,15 @@ export interface YouState {
   yaw: number;
 }
 
+/** What a tap is on: a thing, the pond or the ground (seen.ground), and where. */
+export type Picked = Seen;
+
 export interface WorldView {
   canvas: HTMLCanvasElement;
   /** WebGPU or WebGL 2, for the checks. */
   backend: string;
-  /** The controls write into this while playing. */
-  input: PlayInput;
+  /** Keys held for the camera while playing (src/ui/controls.ts writes them). */
+  cameraKeys: CameraKeys;
   /** Everyone else, kept up to date from the server. */
   others: Others;
   /** The creation screen: a person standing in the meadow to look at while choosing. */
@@ -55,20 +62,24 @@ export interface WorldView {
   /** Into the world as your person, and back to the home screen. */
   enterPlay(you: YouState, now: number): Promise<void>;
   leavePlay(): void;
-  /** Switches first and third person, and says which it is now. */
-  toggleView(): View;
-  view(): View;
+  /** While playing, drags, pinches and the wheel on the element move the camera. Returns a function that lets go. */
+  attachCamera(element: HTMLElement): () => void;
   /** Where you are and what you're doing, each frame (for the server). */
   you(): { x: number; z: number; yaw: number; gait: number };
   /** The server put you back somewhere. */
   correct(x: number, z: number): void;
-  /** Too tired to run (or not). */
-  setCanRun(can: boolean): void;
   /** Where you are, for the checks. */
-  where(): { mode: Mode; view: View; x: number; z: number; yaw: number };
-  /** What's at a point on the screen (CSS pixels) and within reach of your eyes, as a kind of thing
-   *  (src/sim/things.ts), or null. */
-  inspect(x: number, y: number): ThingKind | null;
+  where(): { mode: Mode; x: number; z: number; yaw: number; walking: boolean };
+  /** What's at a point on the screen (CSS pixels): a thing, the pond or the ground, or null (the sky). */
+  pick(x: number, y: number): Picked | null;
+  /** A faint ring on the ground where a tap would walk to. */
+  showRing(at: Picked): void;
+  /** Walks your person there: right to the spot on the ground, or up to a thing. False if there's no way. */
+  walkTo(at: Picked): boolean;
+  /** Gets within reach of it (walking over if need be): true once there, false if they couldn't or did something else. */
+  reach(at: Picked): Promise<boolean>;
+  /** A label over a spot in the world for a few seconds (what Inspect says). */
+  showTag(text: string, at: Picked): void;
   dispose(): void;
 }
 
@@ -183,9 +194,10 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   const raycaster = new THREE.Raycaster();
 
   // You, other people, and the person on the creation screen.
-  const input = makePlayInput();
   const player = new Player(0, 20, 0);
   scene.add(player.root);
+  // Ways round things for walking (src/sim/paths.ts): worked out once, as nothing solid moves yet.
+  const paths = new PathGrid(solids, [pondBarrier]);
   const shadows = quality.shadowSize > 0;
   const clockOffset = { ms: 0 };
   player.ground = ground;
@@ -213,13 +225,24 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   void loadPeople();
 
   const camera = makeHomeCamera();
+  const follow = new FollowCamera(camera);
   const startMs = performance.now();
-  const place = () => {
+  let setOff = false;
+  const place = (dt = 0) => {
     const seconds = (performance.now() - startMs) / 1000 + 37;
     const w = host.clientWidth || window.innerWidth;
     const h = host.clientHeight || window.innerHeight;
-    if (mode === 'play') player.placeCamera(camera, w / h);
-    else if (mode === 'create') stageCamera(camera, w / h, STAGE, preview?.height ?? 1.7);
+    if (mode === 'play') {
+      const fov = w / h < 1 ? 66 : 56;
+      if (camera.fov !== fov || camera.aspect !== w / h) {
+        camera.fov = fov;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      const at = player.position;
+      follow.update(dt, at.x, ground(at.x, at.z), at.z, setOff, ground);
+      setOff = false;
+    } else if (mode === 'create') stageCamera(camera, w / h, STAGE, preview?.height ?? 1.7);
     else if (!checks.placeCamera(camera, w / h)) driftCamera(camera, seconds, w / h);
     grassField.follow(camera.position.x, camera.position.z);
     sky.pixelAngle.value = (camera.fov * Math.PI) / 180 / Math.max(1, h * pixelRatio);
@@ -308,8 +331,19 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (mode === 'play') {
-      player.update(input, dt, solids);
+      player.update(dt, solids);
+      // Walking over to inspect something: stop as soon as it's within reach.
+      if (reaching) {
+        const e = player.eyes;
+        if (Math.hypot(reaching.at.x - e.x, reaching.at.y - e.y, reaching.at.z - e.z) <= REACH - 0.15) {
+          const done = reaching;
+          reaching = null;
+          player.stop();
+          done.resolve(true);
+        }
+      }
       others.update(dt, player.position);
+      fadeRing(dt);
     }
     if (mode === 'create' && preview) {
       preview.root.rotation.y = Math.PI * 0.82 + previewTurn;
@@ -320,7 +354,8 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       skyTimer = now;
       updateSky();
     }
-    place();
+    place(dt);
+    placeTags(now);
     // Eyes adjust under the trees; at once if the camera jumped (starting, or a new view).
     const jumped = eyeAt.distanceToSquared(camera.position) > 64;
     eyeAt.copy(camera.position);
@@ -353,10 +388,62 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     }
   };
 
+  // Walking over to inspect something (reach): where it is, and who to tell.
+  let reaching: { at: Picked; resolve: (ok: boolean) => void } | null = null;
+  const cancelReach = () => {
+    const was = reaching;
+    reaching = null;
+    was?.resolve(false);
+  };
+
+  // The faint ring where a tap would walk to (as in Pocket Life): fades and spreads in about half a second.
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.22, 0.32, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicNodeMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }),
+  );
+  ring.visible = false;
+  ring.renderOrder = 2;
+  scene.add(ring);
+  let ringAge = 0;
+  const RING_LIFE = 0.42;
+  const fadeRing = (dt: number) => {
+    if (!ring.visible) return;
+    ringAge += dt;
+    (ring.material as THREE.MeshBasicNodeMaterial).opacity = 0.55 * Math.max(0, 1 - ringAge / RING_LIFE);
+    ring.scale.setScalar(1 + ringAge * 0.6);
+    if (ringAge >= RING_LIFE) ring.visible = false;
+  };
+
+  // Labels over things in the world (what Inspect says), in the names layer, kept over the thing as the
+  // camera moves, fading after a few seconds.
+  const TAG_MS = 2600;
+  const TAG_FADE_MS = 450;
+  const tags: { el: HTMLElement; at: THREE.Vector3; until: number }[] = [];
+  const onScreen = new THREE.Vector3();
+  const placeTags = (now: number) => {
+    const w = host.clientWidth || window.innerWidth;
+    const h = host.clientHeight || window.innerHeight;
+    for (let i = tags.length - 1; i >= 0; i--) {
+      const t = tags[i];
+      if (now >= t.until || mode !== 'play') {
+        t.el.remove();
+        tags.splice(i, 1);
+        continue;
+      }
+      onScreen.copy(t.at).project(camera);
+      const shown = onScreen.z < 1 && Math.abs(onScreen.x) < 1.2 && Math.abs(onScreen.y) < 1.2;
+      t.el.style.opacity = shown ? String(Math.min(1, (t.until - now) / TAG_FADE_MS)) : '0';
+      t.el.style.transform = `translate(${((onScreen.x + 1) / 2) * w}px, ${((1 - onScreen.y) / 2) * h}px) translate(-50%, -100%)`;
+    }
+  };
+
+  // The way there, from where you stand, or null if there's none.
+  const wayTo = (x: number, z: number) => paths.find(player.position, { x, z });
+
   return {
     canvas,
     backend,
-    input,
+    cameraKeys: follow.keys,
     others,
     async showCreate(look) {
       const mine = ++generation;
@@ -394,41 +481,82 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
       player.setPerson(you);
       player.moveTo(state.x, state.z, state.yaw);
       // Start behind your person, looking the way they face.
-      player.yaw = state.yaw;
+      follow.place(state.x, ground(state.x, state.z), state.z, state.yaw);
       mode = 'play';
-      Object.assign(input, makePlayInput());
-      player.setView(player.view);
-      player.update(input, 0, solids);
+      player.update(0, solids);
     },
     leavePlay() {
       generation++;
       mode = 'home';
       if (preview) preview.root.visible = false;
-      Object.assign(input, makePlayInput());
+      cancelReach();
+      player.stop();
+      Object.assign(follow.keys, { ahead: 0, right: 0, turn: 0, tilt: 0 });
       player.setPerson(null);
       others.clear();
     },
-    toggleView() {
-      player.setView(player.view === 'first' ? 'third' : 'first');
-      player.update(input, 0, solids);
-      return player.view;
-    },
-    view: () => player.view,
+    attachCamera: (element) => follow.attach(element),
     you: () => ({ ...player.position, yaw: player.facingYaw, gait: player.gait }),
     correct(x, z) {
+      cancelReach();
       player.moveTo(x, z);
     },
-    setCanRun(can) {
-      player.canRun = can;
-    },
-    where: () => ({ mode, view: player.view, ...player.position, yaw: player.yaw }),
-    inspect(x, y) {
+    where: () => ({ mode, ...player.position, yaw: player.facingYaw, walking: player.walking }),
+    pick(x, y) {
       const w = host.clientWidth || window.innerWidth;
       const h = host.clientHeight || window.innerHeight;
       camera.updateMatrixWorld();
       raycaster.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), camera);
       const { origin: o, direction: d } = raycaster.ray;
-      return inspectAlong({ x: o.x, y: o.y, z: o.z, dx: d.x, dy: d.y, dz: d.z }, player.eyes, things, ground)?.kind ?? null;
+      return lookAlong({ x: o.x, y: o.y, z: o.z, dx: d.x, dy: d.y, dz: d.z }, things, ground, 140);
+    },
+    showRing(at) {
+      ring.position.set(at.x, ground(at.x, at.z) + 0.04, at.z);
+      ring.scale.setScalar(1);
+      ringAge = 0;
+      ring.visible = true;
+    },
+    walkTo(at) {
+      cancelReach();
+      const way = wayTo(at.x, at.z);
+      if (!way) return false;
+      // Right to the spot on the ground; up to a thing, a step short of it.
+      player.walk(way, at.ground ? 0.12 : 0.7);
+      setOff = true;
+      return true;
+    },
+    reach(at) {
+      cancelReach();
+      const near = () => {
+        const e = player.eyes;
+        return Math.hypot(at.x - e.x, at.y - e.y, at.z - e.z);
+      };
+      if (near() <= REACH) {
+        player.stop();
+        return Promise.resolve(true);
+      }
+      const way = wayTo(at.x, at.z);
+      if (!way) return Promise.resolve(false);
+      return new Promise<boolean>((resolve) => {
+        const mine = { at, resolve };
+        reaching = mine;
+        // At the end of the way and still not quite within reach (out over the water, say): close enough.
+        player.walk(way, 0.12, (reached) => {
+          if (reaching !== mine) return;
+          reaching = null;
+          resolve(reached && near() <= REACH + 1);
+        });
+        setOff = true;
+      });
+    },
+    showTag(text, at) {
+      const el = document.createElement('div');
+      el.className = 'thing-tag';
+      el.textContent = text;
+      el.setAttribute('role', 'status');
+      nameLayer.appendChild(el);
+      tags.push({ el, at: new THREE.Vector3(at.x, at.y + 0.35, at.z), until: performance.now() + TAG_MS });
+      placeTags(performance.now());
     },
     dispose() {
       renderer.setAnimationLoop(null);

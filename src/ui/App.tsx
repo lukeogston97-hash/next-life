@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import whatsNew from '../../content/whats-new.json';
-import { GAITS, advanceNeeds, canRun, type Needs as NeedValues } from '../sim/needs';
+import { GAITS, advanceNeeds, type Needs as NeedValues } from '../sim/needs';
 import type { Look } from '../sim/people';
 import type { PersonState, ServerMessage } from '../sim/protocol';
 import { GameClient, ServerError, WORLD, type Live } from '../net/client';
@@ -134,14 +134,12 @@ export function App({ versionLabel, quality, onQuality, world, report }: AppProp
     setReconnecting(false);
   };
 
-  // While playing: tell the server where you are, and stop running when too tired.
+  // While playing: tell the server where you are.
   useEffect(() => {
     if (screen !== 'play') return;
     const t = window.setInterval(() => {
       const you = world.you();
       live.current?.move(you.x, you.z, you.yaw, you.gait);
-      const n = readNeeds();
-      if (n) world.setCanRun(canRun(n));
     }, 100);
     return () => window.clearInterval(t);
   }, [screen]);

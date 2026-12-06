@@ -9,7 +9,7 @@ import { Motion, type MotionRig } from './motion';
 import { fitBones, makeBones } from './rig';
 import { shapeFor, type Shape } from './shape';
 
-const { bool, float, mx_noise_float, positionWorld, step, uniform, uv } = T;
+const { float, mx_noise_float, step, uv } = T;
 
 type PartKey = string;
 
@@ -45,10 +45,6 @@ export interface PersonOptions {
 }
 
 
-/** In first person, your own head isn't drawn: what's above the chin (HEAD_DROP under the eyes) and
- *  within HEAD_CLEAR across of the middle of the head. */
-const HEAD_CLEAR = 0.25;
-const HEAD_DROP = 0.13;
 const WORLD_AT = new THREE.Vector3();
 const WORLD_TURN = new THREE.Quaternion();
 export class Person {
@@ -68,11 +64,6 @@ export class Person {
   /** Body height and eye height, metres. */
   height = 1.7;
   eyeHeight = 1.6;
-  /** In first person, how far round the head (where the eyes are, in the world) it isn't drawn; 0 otherwise. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private readonly hideNear: any = uniform(0);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private readonly headAt: any = uniform(new THREE.Vector3());
   private years = 0;
   private far = false;
 
@@ -125,18 +116,12 @@ export class Person {
     // Where the root is in the world, and which way it faces: it may be inside something else that's
     // moved and turned (your own person is inside the player).
     const at = this.root.getWorldPosition(WORLD_AT);
-    this.headAt.value.set(at.x, at.y + this.eyeHeight, at.z);
     const turn = this.root.getWorldQuaternion(WORLD_TURN);
     // The model is turned round inside the root.
     const yaw = 2 * Math.atan2(turn.y, turn.w) + Math.PI;
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     this.motion.update(dt, speed, (x, z) => ground(at.x + c * x + s * z, at.z - s * x + c * z) - at.y);
-  }
-
-  /** Seen from inside its own head (first person): leaves out what's within reach of the camera. */
-  setSeenFromInside(inside: boolean): void {
-    this.hideNear.value = inside ? HEAD_CLEAR : 0;
   }
 
   /** Far away: a simpler body, without eyes, brows and lashes (about a tenth of the drawing). */
@@ -278,13 +263,6 @@ export class Person {
   }
 
   private skinned(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.SkinnedMesh {
-    // In first person the camera is inside your own head: the head (everything just under the camera's
-    // height and above, close round it) isn't drawn, though it still casts its shadow. Below the chin
-    // it's all there: shoulders, chest, arms, legs and feet.
-    const node = mat as THREE.MeshStandardNodeMaterial;
-    const head = positionWorld.y.greaterThan(this.headAt.y.sub(HEAD_DROP)).and(positionWorld.xz.distance(this.headAt.xz).lessThan(this.hideNear));
-    node.maskNode = head.not();
-    node.maskShadowNode = bool(true);
     const mesh = new THREE.SkinnedMesh(geo, mat);
     mesh.castShadow = this.opts.shadows;
     mesh.receiveShadow = true;

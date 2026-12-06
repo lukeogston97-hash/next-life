@@ -28,7 +28,7 @@ Built 5 to 6 Dec 2026 (v0.0.1 test 3).
 - Resets so far: test world, 6 Dec 2026 (Luke: "Remove all old players", when names came in).
 
 ## The live connection
-- A WebSocket to /v1/<world>/live. The game says hello with its key, then where it is a few times a second while moving (and at once when it starts or stops). The server checks moves (no faster than running, inside the world, out of deep water), tells everyone else, and counts walking and running for needs.
+- A WebSocket to /v1/<world>/live. The game says hello with its key, then where it is a few times a second while moving (and at once when it starts or stops). The server checks moves (no faster than walking, inside the world, out of deep water), tells everyone else, and counts walking for needs.
 - People who are away stand where they were left. Others are drawn a moment behind the newest news, so they move smoothly.
 - The server's world sleeps between messages (Durable Object hibernation), which keeps it cheap.
 
@@ -37,7 +37,7 @@ Built 5 to 6 Dec 2026 (v0.0.1 test 3).
 - npm run server-check: the server end to end (joining, making a person, linking, live play, a restart, and dying, using a test-only time skip).
 - node tools/together.mjs: two players in Chrome seeing each other (and each other's names), then a third device linking and taking over.
 - Test-only (DEV=1, never on the real server): dev/skip moves time on, dev/place puts your person somewhere.
-- npm run screens -- --play=1: screenshots of making a person and playing, with the server running here.
+- npm run screens -- --play=1: screenshots of making a person and playing (tap to walk, then Inspect), with the server running here. The computer plays on Low there: headless Chrome draws High too slowly for a click to count as a tap.
 
 ## Still to look at
 - The server keeps out impossible moves but doesn't check walking into trees yet.

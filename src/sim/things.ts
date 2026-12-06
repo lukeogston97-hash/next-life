@@ -181,6 +181,8 @@ function meetsGround(ray: Ray, groundAt: (x: number, z: number) => number, range
 
 export interface Seen {
   kind: ThingKind;
+  /** The ground (grass, reeds, mud, dirt or the forest floor), rather than a thing on it or the pond. */
+  ground: boolean;
   /** How far away, in metres. */
   distance: number;
   x: number;
@@ -220,8 +222,9 @@ export function lookAlong(ray: Ray, things: readonly Thing[], groundAt = heightA
   const x = ray.x + ray.dx * best;
   const y = ray.y + ray.dy * best;
   const z = ray.z + ray.dz * best;
-  if (kind === 'ground') kind = groundKind(x, z);
-  return { kind, distance: best, x, y, z };
+  const onGround = kind === 'ground';
+  if (onGround) kind = groundKind(x, z);
+  return { kind, ground: onGround, distance: best, x, y, z };
 }
 
 /**
