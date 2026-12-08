@@ -1,27 +1,4 @@
 {
-  "_help": "What's new, newest first. One entry per version; test builds add lines to the same entry. Lines go in added (+), improved (~) or fixed (−): short, for players, no full stop, 90 letters at most, no em-dashes. date is the release day. See docs/working.md.",
-  "entries": [
-    {
-      "version": "0.0.1",
-      "date": "2026-12-05",
-      "added": [
-        "Home screen with a live view of the world",
-        "The sky follows the real time of day, with the sun, moon and stars where they really are",
-        "Make your person: male or female, age, height, weight, hair, hair colour and skin",
-        "Give your person a name, and see the names of people near you",
-        "Realistic people in simple hide coverings",
-        "Health, hunger, thirst and energy drop in real time, even while you're away",
-        "Your person stays in the world when you leave, and can die there",
-        "See other people in the world, live",
-        "Play the same person on another device with a code from Settings",
-        "Play: walk around the world in first or third person",
-        "Tap something, or look at it and click, to see what it is",
-        "A pond in the middle of the clearing",
-        "What's new, Settings and Feedback"
-      ],
-      "improved": [
-        "The forest is brighter and fuller: ferns, bushes, young firs, fallen logs, mossy boulders"
-      ]
-    }
-  ]
+  "_help": "What's new, newest first. Empty for now: Next Life started fresh on 8 Dec 2026 and nothing goes in until there's something to play (Luke). One entry per version; test builds add lines to the same entry. Lines go in added (+), improved (~) or fixed (−): short, for players, no full stop, 90 letters at most, no em-dashes. date is the release day. See docs/working.md.",
+  "entries": []
 }

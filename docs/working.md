@@ -19,6 +19,7 @@
 
 ## What's new
 - content/whats-new.json: one entry per version, newest first. Test builds add their lines to the same entry.
+- Empty for now (Luke, 8 Dec 2026): Next Life started fresh, so nothing is listed until there's something to play. Ask Luke before adding the first lines.
 - Lines go in "added" (+, new things), "improved" (~, changes to what's there) and "fixed" (−, bug fixes). Only the lists an entry needs.
 - Lines are for players: short (90 letters at most), plain words, no full stop at the end, no em-dashes, and they don't start with Added, Improved or Fixed.
 - "date" is the release day.

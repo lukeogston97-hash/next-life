@@ -1,5 +1,5 @@
 {
   "_help": "The game's version, shown on the home screen as v<version> (test <build>). A test build only bumps build. A release bumps the patch once and starts build again at 1. See docs/working.md.",
   "version": "0.0.1",
-  "build": 15
+  "build": 16
 }

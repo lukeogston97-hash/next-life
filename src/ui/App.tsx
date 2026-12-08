@@ -326,6 +326,8 @@ function formatDate(iso: string): string {
 
 function WhatsNew() {
   const entries = whatsNew.entries as Entry[];
+  // Nothing listed yet (Luke, 8 Dec 2026): no key either.
+  if (entries.length === 0) return <div class="news" />;
   return (
     <div class="news">
       <p class="news-key">

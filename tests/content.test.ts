@@ -25,8 +25,9 @@ describe('version', () => {
     expect(version.build).toBeGreaterThanOrEqual(1);
   });
 
-  it("has a What's new entry for the current version", () => {
-    expect(entries[0]?.version).toBe(version.version);
+  it("has What's new for the current version, once it has anything", () => {
+    // Empty is fine: Next Life started fresh on 8 Dec 2026 (Luke: empty until there's something to play).
+    if (entries.length) expect(entries[0].version).toBe(version.version);
   });
 });
 
