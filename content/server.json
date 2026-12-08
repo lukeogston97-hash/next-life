@@ -1,9 +1,0 @@
-{
-  "_help": "Where the game's server is (server/, deployed by Cloudflare from main). On this computer the game uses npm run server instead (port 8787), or ?server=<address> to choose.",
-  "url": "https://next-life.misty-glade-6e8e.workers.dev",
-  "resets": {
-    "_help": "To empty a world (every player, person and device goes, and everyone starts again), raise its number and push. The server does it once, the next time the world is visited. Never lower a number.",
-    "test": 1,
-    "release": 0
-  }
-}

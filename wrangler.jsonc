@@ -1,11 +1,10 @@
-// Next Life's server (server/index.ts), deployed by Cloudflare Workers Builds when main is pushed.
-// One Durable Object per world (test and release), each with its own SQLite database. docs/design/online.md.
+// Next Life's server, deployed by Cloudflare Workers Builds when main is pushed.
+// Started again from zero (8 Dec 2026): server/index.js is an empty stand-in for now (CLAUDE.md, Hosting).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "next-life",
-  "main": "server/index.ts",
+  "main": "server/index.js",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "durable_objects": {
     "bindings": [{ "name": "WORLD", "class_name": "World" }]
