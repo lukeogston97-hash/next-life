@@ -2,7 +2,6 @@
 // round trees, rocks and logs (src/sim/paths.ts), with the walking rules in src/sim/walk.ts. The camera
 // that follows them is in src/world/follow.ts.
 import * as THREE from 'three/webgpu';
-import { pondBarrier } from '../sim/land';
 import type { Point } from '../sim/paths';
 import { type Solid, type Walker, feetHeight, walkStep } from '../sim/walk';
 import type { Person } from './people/person';
@@ -127,7 +126,7 @@ export class Player {
         wantZ = ((next.z - z) / left) * pace;
       }
     }
-    this.walker = walkStep(this.walker, wantX, wantZ, dt, solids, [pondBarrier]);
+    this.walker = walkStep(this.walker, wantX, wantZ, dt, solids);
 
     // Stuck (something in the way that the path didn't know about, or another person): give up.
     if (this.path.length > 0) {

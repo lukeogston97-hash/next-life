@@ -1,18 +1,21 @@
 {
-  "_help": "The shape of the world (docs/design/world-look.md). Distances are metres from the centre of the clearing. The server and the game both read this file. Changing the pond or the land moves the ground under anything already there, so do it only while the world can still be reset (before 1.0).",
-  "pond": {
-    "_help": "A pond in the middle of the clearing. radius is the average distance to the water's edge, wobble how uneven the edge is (0 is a circle). You can wade in up to wadeDepth; deeper water stops you.",
-    "x": 0,
-    "z": 0,
-    "radius": 8.5,
-    "wobble": 0.16,
-    "seed": 77014,
-    "depth": 1.6,
-    "bank": 3.5,
-    "wadeDepth": 0.45
+  "_help": "The shape of the world (docs/design/world-look.md). Distances are metres from the centre of the clearing. The server and the game both read this file. Changing the road or the land moves the ground under anything already there, so do it only while the world can still be reset (before 1.0).",
+  "road": {
+    "_help": "The road through the clearing (Luke, 8 Dec 2026: a small town that he adds to as players join, \"just road for now\"; the pond went then). A straight line from 'from' to 'to' (x, z), width metres across. The land is levelled across it out to verge metres from its middle, and nothing grows or lies on it or within clear metres of its edges.",
+    "from": [
+      -130,
+      2
+    ],
+    "to": [
+      130,
+      2
+    ],
+    "width": 6.5,
+    "verge": 5.5,
+    "clear": 1.6
   },
   "bigTree": {
-    "_help": "The big lone oak, on the pond's bank.",
+    "_help": "The big lone oak, north of the road in the clearing.",
     "x": 8.6,
     "z": -9.4,
     "height": 13
@@ -23,12 +26,12 @@
     "wobble": 5
   },
   "cameraRing": {
-    "_help": "The ring the home screen's camera walks round: nothing tall grows in it.",
+    "_help": "The ring the home screen's camera circles over: nothing tall grows in it.",
     "inner": 17,
     "outer": 29
   },
   "spawn": {
-    "_help": "New people start at a random spot between these distances, clear of trees, rocks and water.",
+    "_help": "New people start at a random spot between these distances from the middle of the clearing, clear of trees and rocks.",
     "min": 12.5,
     "max": 24,
     "clearance": 1.2
@@ -307,15 +310,7 @@
     ]
   },
   "rocks": {
-    "_help": "Stones along the pond's edge, boulders and rocks in the forest (on top of the rocks in the meadow and the forest further out). size is metres across.",
-    "shore": {
-      "count": 18,
-      "seed": 40213,
-      "size": [
-        0.14,
-        0.5
-      ]
-    },
+    "_help": "Boulders and rocks in the forest (on top of the rocks in the meadow and the forest further out). size is metres across.",
     "forest": {
       "_help": "Boulders among the trees where people can reach them: how many, and how big (metres across).",
       "count": 48,
@@ -334,7 +329,7 @@
     }
   },
   "grass": {
-    "_help": "The meadow grass near you: short, chunky blades (Settings, Graphics, sets how many and how far), the ground carrying on beyond. height and width are metres: most blades are between the two, with taller and shorter stretches. Reeds grow in a band round the pond, taller, some with a brown head. Flowers are a small share of blades with a coloured head, in patches, standing a little above the grass.",
+    "_help": "The meadow grass near you: short, chunky blades (Settings, Graphics, sets how many and how far), the ground carrying on beyond. height and width are metres: most blades are between the two, with taller and shorter stretches. Flowers are a small share of blades with a coloured head, in patches, standing a little above the grass. No grass grows on the road.",
     "height": [
       0.08,
       0.2
@@ -343,14 +338,6 @@
       0.018,
       0.032
     ],
-    "reeds": {
-      "inner": 0.9,
-      "outer": 1.16,
-      "height": [
-        0.7,
-        1.4
-      ]
-    },
     "flowers": {
       "share": 0.05,
       "colours": [
@@ -376,13 +363,6 @@
       "#a57a4f",
       "#c49b69"
     ],
-    "shore": "#d6c08d",
-    "mud": "#7d5d3f",
-    "water": {
-      "shallow": "#5fd3d4",
-      "deep": "#1c78a8",
-      "foam": "#f2fdff"
-    },
     "rock": [
       "#8e9597",
       "#c4c8c6"
@@ -399,10 +379,8 @@
       "#8a8e8a",
       "#c6c7c0"
     ],
-    "reeds": [
-      "#3f7f31",
-      "#88b54e"
-    ],
-    "reedHead": "#6b3f22"
+    "road": "#5d6066",
+    "roadLines": "#f1efe5",
+    "verge": "#a39a86"
   }
 }

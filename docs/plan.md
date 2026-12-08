@@ -6,7 +6,8 @@
 Luke archived Next Life on 6 Dec to work only on Pocket Life, then on 8 Dec paused Pocket Life and brought Next Life back, building on this project (Luke's pick). What he's said so far (not all decided):
 - A browser-based social experiment where people live their next life and can do anything: work a job, build a business, rent an apartment, build a house. Players really build the game over the years. It must be 24/7 online and persistent.
 - He likes the idea of just seeing what players create, with no restrictions, and a mix of The Sims, RuneScape, Minecraft, One Hour One Life, Pocket Life, SEED and GTA.
-- No game-run job centre to start the town. It starts from nothing: modern people arriving on empty land, in simple modern clothes (Luke, 8 Dec 2026; not the stone age).
+- Modern people in simple modern clothes (Luke, 8 Dec 2026; not the stone age).
+- A small town that Luke adds to himself as more players join (Luke, 8 Dec 2026, after first wanting no town and then a blank world). For now it's just a road through the clearing; the pond went. What else the town has comes later, when Luke says.
 - Look: decided, bright and stylised 3D (below, and docs/design/world-look.md).
 
 ## The idea (5 Dec 2026)
@@ -44,12 +45,12 @@ Every decision gets checked against these (more in docs/vision.md).
 - Online (Luke, 5 Dec 2026): the server is the next-life Cloudflare Worker with a Durable Object per world; your person stays in the world offline; players see each other live; devices link with a short code. docs/design/online.md.
 - Names (Luke, 6 Dec 2026): every person has one, shown over their head to people within 10 m. docs/design/people.md.
 - Words players see: Claude's call, plain and on brand, icons where possible, all in content/words.json (Luke, 5 Dec 2026).
-- The world: a pond in the middle of the clearing, more kinds of tree (birch, pine), shore stones, reeds and wildflowers (5 Dec 2026). docs/design/world-look.md.
+- The world: a road through the middle of the clearing (8 Dec 2026; it was a pond with shore stones and reeds from 5 Dec), more kinds of tree (birch, pine) and wildflowers. docs/design/world-look.md.
 
 ## Not decided yet
 - Controls: tap to walk on a phone and a computer, like Pocket Life, with a tap menu for things (Inspect, Walk here); walking only, no running (Luke, 6 Dec 2026): docs/design/playing.md. Using things comes later, from that menu.
 - Whether players can take apart or damage what other people built, and how property is protected while ownership is left to players (the vision: ownership comes from communities and agreements).
-- What a new person starts with (they start with nothing for now, at a random spot by the pond).
+- What a new person starts with (they start with nothing for now, at a random spot in the clearing).
 - What's left behind when someone dies (the body, belongings). For now a dead person simply goes from the world.
 - Age rating, chat, moderation and reporting (needed before it goes public).
 

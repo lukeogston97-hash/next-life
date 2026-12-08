@@ -1,7 +1,6 @@
-// Where a new person starts: a random spot in the meadow round the pond, clear of trees, rocks and
-// water, facing the pond (content/world.json, spawn). Plain TypeScript: the server picks the spot.
+// Where a new person starts: a random spot in the clearing, clear of trees and rocks, facing its middle
+// (content/world.json, spawn). Plain TypeScript: the server picks the spot.
 import world from '../../content/world.json';
-import { POND, pondReach } from './land';
 import { logSpots, rockSpots, solidsFrom, treeSpots } from './layout';
 import type { Solid } from './walk';
 
@@ -18,12 +17,11 @@ export function pickSpawn(rand: () => number, around: readonly Solid[] = worldSo
     const a = rand() * Math.PI * 2;
     // Even over the ring's area, not bunched at its inner edge.
     const r = Math.sqrt(min * min + rand() * (max * max - min * min));
-    const x = POND.x + Math.cos(a) * r;
-    const z = POND.z + Math.sin(a) * r;
-    if (pondReach(x, z) < 1.25) continue;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
     if (around.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + clearance)) continue;
-    return { x, z, yaw: Math.atan2(x - POND.x, z - POND.z) };
+    return { x, z, yaw: Math.atan2(x, z) };
   }
-  // The ring is never that full, but just in case: due south of the pond.
-  return { x: POND.x, z: POND.z + max, yaw: 0 };
+  // The ring is never that full, but just in case: due south of the middle.
+  return { x: 0, z: max, yaw: 0 };
 }

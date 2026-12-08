@@ -6,7 +6,7 @@
 //   ?lineup=walk   seen side on: one walking and one running back and forth across the meadow
 //                  (&follow=walk or &follow=run keeps the camera beside one of them, &near=1 closer,
 //                  &front=1 from in front)
-//   ?look=pond     standing at the pond's edge
+//   ?look=road     standing beside the road, looking along it
 //   ?look=forest   standing in the forest, looking further in
 //   ?look=edge     standing in the meadow, looking at the forest's edge
 //   ?look=floor    in the forest, looking at a fallen log on the forest floor
@@ -14,7 +14,7 @@
 //   &nograss=1     hides the grass, to see feet
 //   &film=1        people only move when window.__nlFilm(seconds) is called (for frame-by-frame checks)
 import * as THREE from 'three/webgpu';
-import { WATER_LEVEL, heightAt } from '../sim/land';
+import { heightAt } from '../sim/land';
 import { logSpots, treeSpots } from '../sim/layout';
 import { defaultLook, type Look } from '../sim/people';
 import { Person } from './people/person';
@@ -33,7 +33,7 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, groun
   const params = new URLSearchParams(search);
   const lineupMode = params.get('lineup');
   const look = params.get('look');
-  const pond = look === 'pond';
+  const road = look === 'road';
   const follow = params.get('follow');
   const near = params.get('near') ? 1.9 : 4.2;
   const front = !!params.get('front');
@@ -88,7 +88,7 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, groun
 
   return {
     placeCamera(cam, aspect) {
-      if (pond) aim(cam, aspect, 55, [-3.5, heightAt(-3.5, 9.8) + 1.65, 9.8], [1.5, WATER_LEVEL + 0.4, -2]);
+      if (road) aim(cam, aspect, 55, [-22, heightAt(-22, 8) + 1.65, 8], [6, heightAt(6, 2) + 0.6, 2]);
       else if (look === 'forest') aim(cam, aspect, 60, [-41, ground(-41, 6) + 1.65, 6], [-60, ground(-60, 2) + 3, 2]);
       else if (look === 'edge') aim(cam, aspect, 60, [-18, ground(-18, 8) + 1.65, 8], [-40, ground(-40, 4) + 4, 4]);
       else if (look === 'floor' && log) {

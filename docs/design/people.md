@@ -35,7 +35,7 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 - Checking: ?lineup=1 shows five different people, ?lineup=faces a close look, ?lineup=walk walking and running side on (docs/working.md).
 
 ## On screen
-- Creation screen: the person stands in the meadow south of the pond with the choices beside them (computer) or below them (phone). Drag to turn them. Back goes home, Begin makes the person.
+- Creation screen: the person stands in the meadow with the big tree behind them and the choices beside them (computer) or below them (phone). Drag to turn them. Back goes home, Begin makes the person.
 - You see your person from behind and above, in third person only (docs/design/playing.md).
 - Other people are drawn the same way: the nearest 8 (Low), 12 (Medium) or 24 (High) at once, casting shadows only on High (src/world/quality.ts, src/world/others.ts). They're cheap enough to draw in full at any distance.
 

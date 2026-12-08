@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { GAITS, advanceNeeds, completeNeeds, freshNeeds, secondsUntilDeath, type Needs } from '../src/sim/needs';
 import { checkLook, checkName, randomEyes, type Look } from '../src/sim/people';
-import { pondBarrier, WORLD_HALF } from '../src/sim/land';
+import { WORLD_HALF } from '../src/sim/land';
 import { pickSpawn } from '../src/sim/spawn';
 import { WALK } from '../src/sim/walk';
 import {
@@ -292,16 +292,11 @@ export class World extends DurableObject<WorldEnv> {
     // Nothing faster than a walk, give or take the network.
     const dt = Math.min(2, Math.max(0.05, (now - live.at) / 1000));
     const lim = WORLD_HALF - WALK.edgeMargin;
-    let x = Math.max(-lim, Math.min(lim, msg.x));
-    let z = Math.max(-lim, Math.min(lim, msg.z));
+    const x = Math.max(-lim, Math.min(lim, msg.x));
+    const z = Math.max(-lim, Math.min(lim, msg.z));
     if (Math.hypot(x - live.x, z - live.z) > WALK.walkSpeed * 1.5 * dt + 0.75) {
       send(ws, { t: 'pos', x: live.x, z: live.z });
       return;
-    }
-    const pushed = pondBarrier.push(x, z);
-    if (pushed) {
-      x = pushed.x;
-      z = pushed.z;
     }
     const yaw = Math.atan2(Math.sin(msg.yaw), Math.cos(msg.yaw));
     if (g !== live.g) {

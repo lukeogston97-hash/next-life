@@ -65,10 +65,8 @@
     "log": "Fallen log",
     "stick": "Stick",
     "pebble": "Pebble",
-    "pond": "Pond",
-    "reeds": "Reeds",
     "grass": "Grass",
-    "mud": "Mud",
+    "road": "Road",
     "dirt": "Dirt"
   },
   "death": {

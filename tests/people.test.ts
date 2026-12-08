@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AGE, EYES, HAIR, HAIR_COLOURS, NAME, SKINS, ageNow, checkLook, checkName, defaultLook, heightRange, randomEyes, settleLook, tidyName, weightRange } from '../src/sim/people';
-import { POND, WATER_LEVEL, heightAt, pondBarrier, pondReach, waterDepthAt } from '../src/sim/land';
+import { ROAD, heightAt, roadNear } from '../src/sim/land';
 import { pickSpawn, worldSolids } from '../src/sim/spawn';
 import { mulberry32 } from '../src/sim/noise';
 
@@ -58,26 +58,21 @@ describe('people', () => {
   });
 });
 
-describe('the pond', () => {
-  it('holds water in the middle of the clearing, deepest in the middle', () => {
-    expect(waterDepthAt(POND.x, POND.z)).toBeCloseTo(POND.depth, 5);
-    expect(waterDepthAt(POND.x + POND.radius * 2, POND.z)).toBe(0);
-    expect(heightAt(POND.x + POND.radius * 2, POND.z)).toBeGreaterThan(WATER_LEVEL);
+describe('the road', () => {
+  it('runs through the middle of the clearing, levelled across', () => {
+    expect(roadNear(0, 0).across).toBeLessThan(ROAD.width);
+    for (const x of [-40, -12, 0, 15, 44]) {
+      const { z } = roadNear(x, 0);
+      // Level from one edge to the other.
+      expect(Math.abs(heightAt(x, z - ROAD.width / 2) - heightAt(x, z + ROAD.width / 2))).toBeLessThan(0.02);
+    }
   });
 
-  it('lets people wade the shallows but not the deep water', () => {
-    expect(pondBarrier.push(POND.x, POND.z)).not.toBeNull();
-    const out = pondBarrier.push(POND.x + 1, POND.z)!;
-    expect(waterDepthAt(out.x, out.z)).toBeLessThanOrEqual(POND.wadeDepth + 0.01);
-    expect(pondBarrier.push(POND.x + POND.radius * 1.5, POND.z)).toBeNull();
-  });
-
-  it('never starts a new person in the water or in a tree', () => {
+  it('never starts a new person in a tree', () => {
     const rand = mulberry32(11);
     const solids = worldSolids();
     for (let i = 0; i < 200; i++) {
       const s = pickSpawn(rand, solids);
-      expect(pondReach(s.x, s.z)).toBeGreaterThan(1.2);
       expect(solids.every((t) => Math.hypot(t.x - s.x, t.z - s.z) > t.r)).toBe(true);
     }
   });

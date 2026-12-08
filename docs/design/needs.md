@@ -31,6 +31,6 @@ Built 5 to 6 Dec 2026 (v0.0.1 test 3).
 - When your person dies you see what they died of and how long they lived, then Next life.
 
 ## Still to look at
-- Drinking at the pond, sleeping, and food: the first ways to refill.
+- Drinking, sleeping and food: the first ways to refill (the pond went on 8 Dec 2026, so water will need another source).
 - What a person does while you're away (sleeping, perhaps).
 - Injuries, illness and temperature, which would move health on their own.

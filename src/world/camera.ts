@@ -1,4 +1,4 @@
-// The home screen's camera: a slow circle above the clearing, looking down at an angle at the pond and
+// The home screen's camera: a slow circle above the clearing, looking down at an angle at the road and
 // the big tree, so the world reads like a little model on a table (the bright, stylised look, Luke,
 // 8 Dec 2026). And the creation screen's camera, on the person being made.
 import * as THREE from 'three/webgpu';
@@ -26,8 +26,8 @@ export function driftCamera(cam: THREE.PerspectiveCamera, seconds: number, aspec
   const x = Math.cos(a) * radius;
   const z = Math.sin(a) * radius;
   cam.position.set(x, heightAt(x, z) + height, z);
-  // Aim a little past the middle of the pond. On a wide screen, a little left of it too, so the pond and
-  // the big tree sit right of the name and buttons (bottom left); on a tall one, straight at it.
+  // Aim a little past the middle of the clearing. On a wide screen, a little left of it too, so the road
+  // and the big tree sit right of the name and buttons (bottom left); on a tall one, straight at it.
   const past = tall ? 4 : 9;
   const side = tall ? 0 : 6;
   const tx = -Math.cos(a) * past - Math.sin(a) * side;

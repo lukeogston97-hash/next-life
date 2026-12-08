@@ -1,6 +1,5 @@
 // Checks finding a way on foot: round things, never into deep water, straight where it can be.
 import { describe, expect, it } from 'vitest';
-import { POND, pondBarrier } from '../src/sim/land';
 import { logSpots, rockSpots, solidsFrom, treeSpots } from '../src/sim/layout';
 import { PathGrid, type Point } from '../src/sim/paths';
 import { WALK } from '../src/sim/walk';
@@ -43,17 +42,9 @@ describe('paths', () => {
     expect(Math.hypot(end.x - rock.x, end.z - rock.z)).toBeLessThan(rock.r + WALK.radius + 0.8);
   });
 
-  it('never goes into deep water, and stops at the edge when asked to go into the pond', () => {
-    const grid = new PathGrid([], [pondBarrier]);
-    expect(grid.free(POND.x, POND.z)).toBe(false);
-    const way = grid.find({ x: POND.x, z: POND.z + 15 }, { x: POND.x, z: POND.z })!;
-    expect(way).not.toBeNull();
-    for (const p of way) expect(pondBarrier.push(p.x, p.z)).toBeNull();
-  });
-
   it('finds a way across the real world, round its trees, rocks and logs', () => {
     const solids = solidsFrom(treeSpots(), rockSpots(), logSpots());
-    const grid = new PathGrid(solids, [pondBarrier]);
+    const grid = new PathGrid(solids);
     const start = grid.nearestFree(0, 20)!;
     for (const to of [{ x: -40, z: 6 }, { x: 38, z: -35 }, { x: -20, z: -44 }]) {
       const way = grid.find(start, to);

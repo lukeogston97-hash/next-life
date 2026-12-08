@@ -1,7 +1,7 @@
 // Where the trees, bushes and rocks are. Laid out from fixed seeds, so the same world comes out
 // every time and nothing ever moves. New kinds of thing get a seed of their own.
 import world from '../../content/world.json';
-import { LAND_HALF, POND, WORLD_HALF, bareAt, pondEdge, pondReach } from './land';
+import { LAND_HALF, WORLD_HALF, bareAt, nearRoad } from './land';
 import type { Solid } from './walk';
 import { mulberry32, noise2, smoothstep } from './noise';
 
@@ -80,7 +80,7 @@ function isFar(x: number, z: number): boolean {
 /** The clearing the camera drifts round: nothing tall goes in this ring. */
 export const CAMERA_RING = world.cameraRing;
 
-/** The big lone oak, on the pond's bank. */
+/** The big lone oak, north of the road in the clearing. */
 export const BIG_TREE = { x: world.bigTree.x, z: world.bigTree.z };
 
 const edgeNoise = noise2(SEED_EDGE);
@@ -113,14 +113,14 @@ function scatter(
 }
 
 let laidOut: TreeSpot[] | null = null;
-/** All the trees and bushes (laid out once, the same every time). */
+/** All the trees and bushes (laid out once, the same every time), none on or right beside the road. */
 export function treeSpots(): readonly TreeSpot[] {
-  return (laidOut ??= layTrees());
+  return (laidOut ??= layTrees().filter((t) => !nearRoad(t.x, t.z, TREE_KINDS[t.kind]?.bush ? 0.6 : 1.6)));
 }
 
 function layTrees(): TreeSpot[] {
   const spots: TreeSpot[] = [];
-  // The big lone oak on the pond's bank.
+  // The big lone oak in the clearing.
   spots.push({ kind: 'oak-large', ...BIG_TREE, turn: 1.1, height: world.bigTree.height, tint: 0.5, far: false });
   const taken = [{ ...BIG_TREE }];
   const density = world.trees.density;
@@ -153,7 +153,7 @@ function layTrees(): TreeSpot[] {
     46,
     4000,
     (x, z, r) => {
-      if (r > 95 || pondReach(x, z) < 1.3) return false;
+      if (r > 95) return false;
       const edge = forestEdge(Math.atan2(z, x));
       const fromTree = Math.hypot(x - BIG_TREE.x, z - BIG_TREE.z);
       const nearTree = fromTree > 4.5 && fromTree < 10;
@@ -177,7 +177,7 @@ function layTrees(): TreeSpot[] {
     SEED_UNDERGROWTH,
     under.count,
     under.count * 80,
-    (x, z) => !isFar(x, z) && forestAt(x, z) > 0.45 && pondReach(x, z) > 1.3,
+    (x, z) => !isFar(x, z) && forestAt(x, z) > 0.45,
     () => under.gap,
     taken,
   );
@@ -198,7 +198,7 @@ export function rockSpots(): RockSpot[] {
   const rocks: RockSpot[] = [];
   const add = (x: number, z: number, size: number, flat = 1) =>
     rocks.push({ kind: Math.floor(rand() * 3) as RockKind, x, z, size, turn: rand() * Math.PI * 2, tilt: (rand() - 0.5) * 0.5, flat });
-  // A few round the big tree, on the side away from the water (out: away from the pond, side: along the bank).
+  // A few round the big tree (out: away from the middle of the clearing, side: across).
   const far = Math.hypot(BIG_TREE.x, BIG_TREE.z) || 1;
   const out = { x: BIG_TREE.x / far, z: BIG_TREE.z / far };
   const near = (a: number, b: number, size: number) =>
@@ -207,7 +207,7 @@ export function rockSpots(): RockSpot[] {
   near(3.8, 1.2, 0.7);
   near(1.0, -4.6, 0.55);
   near(-1.2, -3.8, 0.9);
-  // Scattered in the meadow (low ones only near the camera's path), none in the pond.
+  // Scattered in the meadow (low ones only near the camera's path).
   for (let n = 0; n < 80 && rocks.length < 16; n++) {
     const a = rand() * Math.PI * 2;
     const r = 7 + rand() * 26;
@@ -215,7 +215,6 @@ export function rockSpots(): RockSpot[] {
     const size = inRing ? 0.25 + rand() * 0.3 : 0.4 + rand() * 0.8;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (pondReach(x, z) < 1.35) continue;
     add(x, z, size);
   }
   // Bigger ones in the forest.
@@ -249,7 +248,7 @@ export function rockSpots(): RockSpot[] {
     const x = (srand0() * 2 - 1) * (WORLD_HALF + 14);
     const z = (srand0() * 2 - 1) * (WORLD_HALF + 14);
     const size = stones.size[0] + (stones.size[1] - stones.size[0]) * srand0() ** 2;
-    if (forestAt(x, z) < 0.3 || pondReach(x, z) < 1.4 || !clear(x, z, size)) continue;
+    if (forestAt(x, z) < 0.3 || !clear(x, z, size)) continue;
     addStone(x, z, size);
     placed++;
     // Now and then a smaller one or two beside it.
@@ -263,19 +262,8 @@ export function rockSpots(): RockSpot[] {
       if (small >= stones.size[0] * 0.7 && clear(sx, sz, small)) addStone(sx, sz, small);
     }
   }
-  // Flat stones along the pond's edge, some half in the water.
-  const shore = world.rocks.shore;
-  const srand = mulberry32(shore.seed);
-  for (let n = 0; n < shore.count; n++) {
-    const a = srand() * Math.PI * 2;
-    const reach = 0.96 + srand() * 0.16;
-    const edge = pondEdge(a);
-    const size = shore.size[0] + (shore.size[1] - shore.size[0]) * srand() ** 1.6;
-    const x = POND.x + Math.cos(a) * edge * reach;
-    const z = POND.z + Math.sin(a) * edge * reach;
-    rocks.push({ kind: Math.floor(srand() * 3) as RockKind, x, z, size, turn: srand() * Math.PI * 2, tilt: (srand() - 0.5) * 0.3, flat: 0.45 + srand() * 0.35 });
-  }
-  return rocks;
+  // None on the road.
+  return rocks.filter((r) => !nearRoad(r.x, r.z, r.size * 0.5));
 }
 
 /** A fallen tree on the forest floor: its middle, which way it lies, how long and how thick (metres). */
@@ -334,7 +322,7 @@ export function logSpots(): LogSpot[] {
     const log = { x, z, turn, length, thick, moss };
     const { ax, az, bx, bz } = logEnds(log);
     if (forestAt(ax, az) < 0.5 || forestAt(bx, bz) < 0.5 || forestAt(x, z) < 0.6) continue;
-    if (pondReach(x, z) < 1.4) continue;
+    if (nearRoad(x, z, thick) || nearRoad(ax, az, thick) || nearRoad(bx, bz, thick)) continue;
     const near = (px: number, pz: number, r: number) => fromLine(px, pz, ax, az, bx, bz) < r + thick / 2;
     if (trees.some((t) => near(t.x, t.z, TREE_KINDS[t.kind]?.bush ? 0.5 : Math.min(0.55, t.height * 0.028) + 0.35))) continue;
     if (rocks.some((r) => near(r.x, r.z, r.size * 0.5 + 0.3))) continue;
@@ -357,7 +345,7 @@ export function stickSpots(): LitterSpot[] {
     const x = (rand() * 2 - 1) * (WORLD_HALF + 16);
     const z = (rand() * 2 - 1) * (WORLD_HALF + 16);
     const forest = forestAt(x, z);
-    if (rand() > forest * 0.9 + 0.04 || pondReach(x, z) < 1.3) continue;
+    if (rand() > forest * 0.9 + 0.04 || nearRoad(x, z)) continue;
     const size = f.length[0] + (f.length[1] - f.length[0]) * rand() ** 1.6;
     if (trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 0.4)) continue;
     out.push({ x, z, turn: rand() * Math.PI * 2, size, kind: Math.floor(rand() * 3), tint: rand() });
@@ -365,7 +353,7 @@ export function stickSpots(): LitterSpot[] {
   return out;
 }
 
-/** Pebbles: on the forest floor, on bare ground and round the pond, a few in the meadow. */
+/** Pebbles: on the forest floor and bare ground, a few in the meadow, none on the road. */
 export function pebbleSpots(): LitterSpot[] {
   const f = world.pebbles;
   const rand = mulberry32(SEED_PEBBLES);
@@ -373,10 +361,8 @@ export function pebbleSpots(): LitterSpot[] {
   for (let n = 0; n < f.count * 12 && out.length < f.count; n++) {
     const x = (rand() * 2 - 1) * (WORLD_HALF + 16);
     const z = (rand() * 2 - 1) * (WORLD_HALF + 16);
-    const reach = pondReach(x, z);
-    // Not in the water, but thick along its edge.
-    if (reach < 0.98) continue;
-    const want = 0.06 + 0.6 * forestAt(x, z) + 0.7 * bareAt(x, z) + (reach < 1.2 ? 0.8 : 0);
+    if (nearRoad(x, z)) continue;
+    const want = 0.06 + 0.6 * forestAt(x, z) + 0.7 * bareAt(x, z);
     if (rand() > want) continue;
     const size = f.size[0] + (f.size[1] - f.size[0]) * rand() ** 2.2;
     out.push({ x, z, turn: rand() * Math.PI * 2, size, kind: Math.floor(rand() * 3), tint: rand() });
@@ -404,7 +390,7 @@ export function fernSpots(trees: readonly TreeSpot[], logs: readonly LogSpot[] =
     const forest = forestAt(x, z);
     if (forest < 0.12) continue;
     const want = forest * smoothstep(-0.45, 0.3, patches(x / f.patch, z / f.patch));
-    if (rand() > want || bareAt(x, z) > 0.55) continue;
+    if (rand() > want || bareAt(x, z) > 0.55 || nearRoad(x, z)) continue;
     if (trunks.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 0.8)) continue;
     if (logs.some((l) => { const e = logEnds(l); return fromLine(x, z, e.ax, e.az, e.bx, e.bz) < l.thick / 2 + 0.15; })) continue;
     spots.push({ x, z, turn: rand() * Math.PI * 2, size: f.size[0] + rand() * (f.size[1] - f.size[0]), tint: rand(), kind: rand() < 0.5 ? 0 : 1 });

@@ -22,9 +22,7 @@ import { makeRockShapes, makeRocks } from './rocks';
 import { SkyLighting, makeSkyDome, makeSkyUniforms } from './sky';
 import { drawnGround, makeGround, makeLandTexture } from './terrain';
 import { REACH, lookAlong, thingsFrom, type Seen } from '../sim/things';
-import { pondBarrier } from '../sim/land';
 import { makeTrees } from './trees';
-import { makeWater } from './water';
 import { Person } from './people/person';
 import { Others } from './others';
 import { ageNow, type Look } from '../sim/people';
@@ -131,7 +129,6 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
 
   const land = makeLandTexture();
   scene.add(makeGround(quality.terrainStep, land, quality.grassSize / 2));
-  scene.add(makeWater(land, sky, lighting));
   const grassField = makeGrass(quality.grassSide, quality.grassSize, land, sky);
   scene.add(grassField.mesh);
   const allTrees = treeSpots();
@@ -167,7 +164,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   const player = new Player(0, 20, 0);
   scene.add(player.root);
   // Ways round things for walking (src/sim/paths.ts): worked out once, as nothing solid moves yet.
-  const paths = new PathGrid(solids, [pondBarrier]);
+  const paths = new PathGrid(solids);
   const shadows = quality.shadowSize > 0;
   const clockOffset = { ms: 0 };
   player.ground = ground;

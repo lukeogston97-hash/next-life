@@ -4,15 +4,15 @@
 Luke brought Next Life back on 8 Dec 2026 and changed the look: full realistic 3D felt like too much, and he shared Prison Architect 2 screenshots as the look he likes. He picked "a new bright 3D world" for behind the main menu.
 - Bright, clean, stylised 3D: chunky shapes, soft shading, saturated but natural colours, lots of small things (bushes with flowers, ferns, rocks) for detail. Prison Architect 2 is the guide for the feel, not something to copy: Next Life keeps its own shapes and, later, its own characters.
 - Everything in the world is made in code (src/world/shapes.ts and each part's own file), coloured in its shape or its shader. No photo textures, so it loads fast and every new thing is cheap to add.
-- All the colours are data: content/world.json, look (ground, water, rocks, moss, bark, wood, ferns, sticks, pebbles, reeds), and each tree kind's own colours in trees.kinds. Change them there.
+- All the colours are data: content/world.json, look (ground, road, rocks, moss, bark, wood, ferns, sticks, pebbles), and each tree kind's own colours in trees.kinds. Change them there.
 - Drawn with Neutral tone mapping, which keeps the colours true (ACES, used before, dulled them), a little brighter by day and darker at night so night looks like night (src/world/view.ts, EXPOSURE and NIGHT_EXPOSURE).
 - (Before 8 Dec the world was realistic, aiming at Sons of the Forest: photo textures, EZ-Tree trees, scanned rocks. That's in git history if ever wanted.)
 
 ## The land and what's on it
-- A meadow clearing with a pond in the middle and the big lone oak on its bank, an uneven forest edge about 34 m out, and forest beyond. The world players walk in is 100 m x 100 m (src/sim/land.ts, WORLD_HALF); land is drawn out to 130 m each way, rising into low hills, so the world never ends at a cliff.
-- Heights, bare patches and the pond come from src/sim/land.ts; trees, bushes and rocks from seeded layouts (src/sim/layout.ts). The settings are in content/world.json. Same seeds, same world: nothing that exists may ever move. New kinds of thing get a seed of their own.
-- The ground (src/world/terrain.ts): soft patches of lighter and darker green in the meadow with a fine grain, worn grass where it's bare, a mossy green forest floor with patches of fallen needles, a pale sandy edge round the pond and darker mud under the water.
-- The pond (src/world/water.ts): about 17 m across, 1.6 m deep in the middle. Turquoise in the shallows, deep blue in the middle, a soft moving line of foam round the edge, small ripples with sparkles in the sun, and a little of the sky reflected at a low angle. You can wade in up to about knee deep (0.45 m).
+- A meadow clearing with a road through the middle and the big lone oak north of it, an uneven forest edge about 34 m out, and forest beyond. The world players walk in is 100 m x 100 m (src/sim/land.ts, WORLD_HALF); land is drawn out to 130 m each way, rising into low hills, so the world never ends at a cliff.
+- Heights, bare patches and the road come from src/sim/land.ts; trees, bushes and rocks from seeded layouts (src/sim/layout.ts). The settings are in content/world.json. Same seeds, same world: nothing that exists may ever move. New kinds of thing get a seed of their own.
+- The ground (src/world/terrain.ts): soft patches of lighter and darker green in the meadow with a fine grain, worn grass where it's bare, and a mossy green forest floor with patches of fallen needles.
+- The road (Luke, 8 Dec 2026: the start of a small town he adds to as players join, "just road for now"; the pond went then): a straight road east to west through the middle of the clearing, through the forest and over the hills both ways (content/world.json, road). 6.5 m of dark grey asphalt with a dashed white line down the middle (3 m dashes, 3 m gaps) and a thin white line along each edge, and a gravel verge each side. It's painted onto the ground per pixel (src/world/terrain.ts, paintRoad), so it follows the land exactly and its lines stay crisp. The land is levelled across it, and nothing grows or lies on it or right beside it (src/sim/layout.ts, nearRoad). It can be inspected ("Road").
 - Nothing tall stands in the ring the home screen's camera circles over (CAMERA_RING, 17 to 29 m out).
 
 ## Trees, bushes, rocks and the rest
@@ -20,9 +20,9 @@ Luke brought Next Life back on 8 Dec 2026 and changed the look: full realistic 3
 - Bushes: a few soft balls on the ground, some with small white or pink flowers.
 - Rocks (src/world/rocks.ts): three chunky shapes with flat, cut faces in light greys, moss on top in the forest.
 - Fallen logs (src/world/logs.ts): brown bark with soft stripes, moss along the top, pale wood with rings at the broken ends.
-- Sticks and pebbles (src/world/litter.ts) on the forest floor and round the pond.
+- Sticks and pebbles (src/world/litter.ts) on the forest floor and here and there in the meadow.
 - Ferns (src/world/ferns.ts): clumps of arching fronds with a leafy outline drawn in the shader, bright green, a darker rib down the middle.
-- Grass near you (src/world/grass.ts): short, chunky blades in the meadow's own greens, lighter at the tips, with flowers (white, yellow, purple and pink) in patches and reeds round the pond, some with brown heads. Past the blades, the ground's colour carries on.
+- Grass near you (src/world/grass.ts): short, chunky blades in the meadow's own greens, lighter at the tips, with flowers (white, yellow, purple and pink) in patches. None on the road. Past the blades, the ground's colour carries on.
 
 ## Sky and time
 - One world clock, the same for everyone (src/sim/clock.ts). Players are never told whose clock it is.

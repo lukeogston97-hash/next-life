@@ -1,7 +1,7 @@
 // Checks inspecting: what you look at is what you get, and everything has a name to show.
 import { describe, expect, it } from 'vitest';
 import words from '../content/words.json';
-import { POND, WATER_LEVEL, heightAt } from '../src/sim/land';
+import { ROAD, heightAt, nearRoad, roadNear } from '../src/sim/land';
 import { BIG_TREE, TREE_KINDS, logPose, logSpots, pebbleSpots, rockSpots, stickSpots, treeSpots } from '../src/sim/layout';
 import { BOULDER, REACH, groundKind, inspectAlong, lookAlong, thingsFrom, type Ray } from '../src/sim/things';
 
@@ -26,8 +26,18 @@ describe('inspecting', () => {
     expect(seen!.distance).toBeLessThan(9.1);
   });
 
-  it('sees the pond when looking down at the water', () => {
-    expect(lookAlong(ray([POND.x, WATER_LEVEL + 3, POND.z + 2], [POND.x, WATER_LEVEL, POND.z]), things)?.kind).toBe('pond');
+  it('sees the road when looking down at it', () => {
+    const { x, z } = roadNear(-20, 0);
+    const g = heightAt(x, z);
+    expect(lookAlong(ray([x, g + 3, z + 2], [x, g, z]), things)?.kind).toBe('road');
+  });
+
+  it('keeps the road clear: no tree, bush, rock, log, stick or pebble on it', () => {
+    const edge = ROAD.width / 2;
+    for (const t of treeSpots()) expect(roadNear(t.x, t.z).across, `${t.kind} at ${t.x}, ${t.z}`).toBeGreaterThan(edge + 1);
+    for (const r of rockSpots()) expect(roadNear(r.x, r.z).across).toBeGreaterThan(edge);
+    for (const l of logSpots()) expect(nearRoad(l.x, l.z)).toBe(false);
+    for (const p of [...sticks, ...pebbles]) expect(nearRoad(p.x, p.z)).toBe(false);
   });
 
   it('sees the ground underfoot, and nothing in the sky', () => {
@@ -109,7 +119,7 @@ describe('inspecting', () => {
 
   it('has a name for everything that can be seen', () => {
     for (const k of Object.values(TREE_KINDS)) expect(names[k.thing ?? ''], `content/words.json things.${k.thing}`).toBeTruthy();
-    for (const k of ['rock', 'boulder', 'pond', 'grass', 'reeds', 'mud', 'dirt', 'log', 'fern', 'stick', 'pebble']) expect(names[k], k).toBeTruthy();
+    for (const k of ['rock', 'boulder', 'grass', 'road', 'dirt', 'log', 'fern', 'stick', 'pebble']) expect(names[k], k).toBeTruthy();
     // Tapping the forest floor shows nothing (Luke, 6 Dec 2026).
     expect(names.litter).toBeUndefined();
   });

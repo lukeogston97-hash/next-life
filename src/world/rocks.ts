@@ -1,8 +1,7 @@
 // Rocks in the bright, stylised look: three chunky shapes made in code, with flat, cut faces in light
-// greys, placed as instances and partly sunk into the ground. Rocks in the forest grow moss on top;
-// stones by the water have none.
+// greys, placed as instances and partly sunk into the ground. Rocks in the forest grow moss on top.
 import * as THREE from 'three/webgpu';
-import { heightAt, pondReach } from '../sim/land';
+import { heightAt } from '../sim/land';
 import { forestAt, type RockSpot } from '../sim/layout';
 import { mulberry32 } from '../sim/noise';
 import { LOOK, ShapeBuilder, colour, ease } from './shapes';
@@ -69,7 +68,6 @@ export function makeRockShapes(): RockShape[] {
 }
 
 function mossOn(s: RockSpot, n: number): number {
-  if (pondReach(s.x, s.z) < 1.3) return 0;
   const vary = 0.55 + 0.45 * Math.abs(Math.sin(n * 12.9898 + s.x * 0.37));
   return Math.min(1, 0.05 + 0.85 * forestAt(s.x, s.z)) * vary;
 }

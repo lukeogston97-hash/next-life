@@ -2,7 +2,7 @@
 // finding what a tap or a click points at. Kinds are named in content/words.json (things). Plain
 // TypeScript, so the server can share it when players can do things with them.
 import world from '../../content/world.json';
-import { WATER_LEVEL, bareAt, heightAt, pondReach, reedsAt } from './land';
+import { bareAt, heightAt, roadAt } from './land';
 import { TREE_KINDS, forestAt, logPose, type FernSpot, type LitterSpot, type LogSpot, type RockSpot, type TreeSpot } from './layout';
 
 /** A kind of thing, as named in content/words.json (things): oak, pine, bush, rock, pond and so on. */
@@ -181,7 +181,7 @@ function meetsGround(ray: Ray, groundAt: (x: number, z: number) => number, range
 
 export interface Seen {
   kind: ThingKind;
-  /** The ground (grass, reeds, mud, dirt or the forest floor), rather than a thing on it or the pond. */
+  /** The ground (grass, the road, dirt or the forest floor), rather than a thing on it. */
   ground: boolean;
   /** How far away, in metres. */
   distance: number;
@@ -191,7 +191,7 @@ export interface Seen {
 }
 
 /**
- * What the ray first meets: a thing, the pond's water, or the ground (grass, reeds, mud or dirt).
+ * What the ray first meets: a thing, or the ground (grass, the road, dirt or the forest floor).
  * Null if nothing within the range.
  */
 export function lookAlong(ray: Ray, things: readonly Thing[], groundAt = heightAt, range = LOOK_RANGE): Seen | null {
@@ -203,18 +203,6 @@ export function lookAlong(ray: Ray, things: readonly Thing[], groundAt = heightA
       if (t < best) {
         best = t;
         kind = thing.kind;
-      }
-    }
-  }
-  // The pond's water, if the ray comes down onto it before anything else.
-  if (ray.dy < 0) {
-    const t = (WATER_LEVEL - ray.y) / ray.dy;
-    if (t >= 0 && t < best) {
-      const x = ray.x + ray.dx * t;
-      const z = ray.z + ray.dz * t;
-      if (pondReach(x, z) < 1.2 && heightAt(x, z) < WATER_LEVEL) {
-        best = t;
-        kind = 'pond';
       }
     }
   }
@@ -239,9 +227,9 @@ export function inspectAlong(ray: Ray, eyes: { x: number; y: number; z: number }
   return Math.hypot(seen.x - eyes.x, seen.y - eyes.y, seen.z - eyes.z) <= REACH ? seen : null;
 }
 
-/** What the ground is at a spot: reeds, mud by the water, bare dirt, the forest floor, or grass. */
+/** What the ground is at a spot: the road, bare dirt, the forest floor, or grass. */
 export function groundKind(x: number, z: number): ThingKind {
-  if (reedsAt(x, z) > 0.45) return 'reeds';
-  if (bareAt(x, z) > 0.5) return pondReach(x, z) < 1.15 ? 'mud' : 'dirt';
+  if (roadAt(x, z) > 0.5) return 'road';
+  if (bareAt(x, z) > 0.5) return 'dirt';
   return forestAt(x, z) > 0.5 ? 'litter' : 'grass';
 }

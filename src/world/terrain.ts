@@ -5,8 +5,8 @@
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
-const { cameraPosition, float, mix, mx_noise_float, positionWorld, smoothstep, texture, vec2, vec3 } = T;
-import { LAND_HALF, WATER_LEVEL, bareAt, heightAt, reedsAt } from '../sim/land';
+const { abs, cameraPosition, clamp, dot, float, fract, fwidth, length, max, mix, mx_noise_float, positionWorld, smoothstep, step, texture, vec2, vec3 } = T;
+import { LAND_HALF, ROAD, ROAD_DIR, ROAD_LENGTH, ROAD_START, bareAt, heightAt, roadAt } from '../sim/land';
 import { forestAt } from '../sim/layout';
 import { noise2, smoothstep as ease } from '../sim/noise';
 import { LOOK, colour } from './shapes';
@@ -24,8 +24,8 @@ export const DATA_SIZE = Math.round((2 * LAND_HALF) / DATA_STEP) + 1;
 
 /**
  * Height in R, open ground in G (not forest floor: 1 in the meadow, 0 well in the trees), bare ground
- * in B, reeds in A. Grass grows on open ground that isn't bare: G times (1 - B). Half floats so it
- * filters smoothly everywhere.
+ * in B, the road in A. Grass grows on open ground that isn't bare or road: G times (1 - B) times (1 - A).
+ * Half floats so it filters smoothly everywhere.
  */
 export function makeLandTexture(): THREE.DataTexture {
   const n = DATA_SIZE;
@@ -42,7 +42,7 @@ export function makeLandTexture(): THREE.DataTexture {
       const forest = forestAt(x, z) * (1 - 0.75 * ease(0.05, 0.6, forestGrass(x / 11, z / 11)));
       data[k + 1] = half(1 - forest);
       data[k + 2] = half(bare);
-      data[k + 3] = half(reedsAt(x, z));
+      data[k + 3] = half(roadAt(x, z));
     }
   }
   const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -139,17 +139,37 @@ export function makeGround(step: number, land: THREE.DataTexture, grassReach: nu
   const floor = mix(rgb(LOOK.forestFloor[0]), rgb(LOOK.forestFloor[1]), needles).mul(mix(0.94, 1.05, grain));
   // Bare earth: warm browns.
   const earth = mix(rgb(LOOK.bare[0]), rgb(LOOK.bare[1]), smoothstep(0.3, 0.7, mx_noise_float(xz.mul(0.3)).mul(0.5).add(0.5))).mul(mix(0.94, 1.05, grain));
-  // A pale, sandy edge round the water, and darker mud under it.
-  const y = positionWorld.y;
-  const shore = smoothstep(WATER_LEVEL + 0.32, WATER_LEVEL + 0.08, y);
-  const under = smoothstep(WATER_LEVEL + 0.02, WATER_LEVEL - 0.25, y);
   // Out in the meadow, bare patches are worn grass with a little earth showing; in the forest, darker floor.
   const worn = mix(grass, earth, smoothstep(0.55, 1.0, land4.b).mul(0.7));
   const ground = mix(mix(grass, floor, forest), mix(worn, floor.mul(0.9), forest), bare);
-  mat.colorNode = mix(mix(ground, rgb(LOOK.shore), shore), rgb(LOOK.mud), under);
+  mat.colorNode = paintRoad(xz, ground, grain);
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'ground';
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/**
+ * The road (content/world.json, road), painted onto the ground so it follows it exactly: grey asphalt with
+ * a dashed white line down the middle and a thin line along each edge, and a gravel verge beside it.
+ * Worked out per pixel from the road's line, so its edges stay crisp close up and don't shimmer far off.
+ */
+function paintRoad(xz: any, ground: any, grain: any) {
+  const half = ROAD.width / 2;
+  const rel = xz.sub(vec2(ROAD_START.x, ROAD_START.z));
+  const dir = vec2(ROAD_DIR.x, ROAD_DIR.z);
+  const along = clamp(dot(rel, dir), 0.0, ROAD_LENGTH);
+  const across = length(rel.sub(dir.mul(along)));
+  // How far a pixel covers here, for soft edges just a pixel wide.
+  const px = max(fwidth(across), 0.004);
+  const asphalt = smoothstep(px.add(half), float(half).sub(px), across);
+  const verge = smoothstep(half + 0.75, half + 0.2, across).mul(float(1).sub(asphalt));
+  // Lines: 3 m dashes with 3 m gaps down the middle, a solid line 0.3 m in from each edge.
+  const dash = step(fract(along.div(6.0)), 0.5);
+  const centre = smoothstep(px.add(0.065), float(0.065).sub(px), across).mul(dash);
+  const edge = smoothstep(px.add(0.05), float(0.05).sub(px), abs(across.sub(half - 0.3)));
+  const tarmac = rgb(LOOK.road).mul(mix(0.94, 1.05, grain)).mul(mix(1.0, 0.92, smoothstep(0.4, 0.8, mx_noise_float(xz.mul(0.35)).mul(0.5).add(0.5))));
+  const road = mix(tarmac, rgb(LOOK.roadLines), max(centre, edge).mul(0.92));
+  return mix(mix(ground, rgb(LOOK.verge).mul(mix(0.9, 1.08, grain)), verge.mul(0.85)), road, asphalt);
 }
