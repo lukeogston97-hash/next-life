@@ -1,12 +1,18 @@
-// Fallen logs on the forest floor (src/sim/layout.ts, logSpots): old bark, moss along the top, pale
-// wood at the broken ends. All the logs are one mesh, as they never move.
+// Fallen logs on the forest floor (src/sim/layout.ts, logSpots), in the bright, stylised look: brown
+// bark, moss along the top, pale wood with rings at the broken ends. All the logs are one mesh, as they
+// never move.
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 import { forestAt, logPose, type LogSpot } from '../sim/layout';
 import { mulberry32 } from '../sim/noise';
-import type { BarkTextures } from './trees';
+import { LOOK, colour } from './shapes';
 
-const { attribute, float, length, mix, mx_noise_float, normalMap, normalWorld, positionWorld, smoothstep, texture, uv, vec2, vec3 } = T;
+const { attribute, float, fract, length, mix, mx_noise_float, normalWorld, positionWorld, smoothstep, uv, vec2, vec3 } = T;
+
+const rgb = (hex: string) => {
+  const c = colour(hex);
+  return vec3(c.r, c.g, c.b);
+};
 
 const AROUND = 12;
 
@@ -83,7 +89,7 @@ function addLog(l: LogSpot, groundAt: (x: number, z: number) => number, seed: nu
   }
 }
 
-export function makeLogs(spots: readonly LogSpot[], bark: BarkTextures, groundAt: (x: number, z: number) => number): THREE.Mesh {
+export function makeLogs(spots: readonly LogSpot[], groundAt: (x: number, z: number) => number): THREE.Mesh {
   const out = { pos: [] as number[], normal: [] as number[], uv: [] as number[], moss: [] as number[], cap: [] as number[], index: [] as number[] };
   spots.forEach((l, i) => addLog(l, groundAt, 9_311 + i * 97, out));
   const geo = new THREE.BufferGeometry();
@@ -95,23 +101,22 @@ export function makeLogs(spots: readonly LogSpot[], bark: BarkTextures, groundAt
   geo.setIndex(out.index);
   geo.computeBoundingSphere();
 
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
   const cap = attribute('cap', 'float');
   const st = uv();
-  // Old bark, greyer and lighter than on a standing tree.
-  const barkColour = texture(bark.color, st).rgb.mul(vec3(1.75, 1.7, 1.6));
-  // Pale broken wood with rings, darker at the bark's edge.
+  // Bark: soft stripes along the log.
+  const stripes = smoothstep(0.35, 0.65, mx_noise_float(st.mul(vec2(3.0, 0.6))).mul(0.5).add(0.5));
+  const bark = rgb(LOOK.bark).mul(mix(0.82, 1.08, stripes));
+  // Pale wood with clear rings, darker towards the bark.
   const across = length(st.sub(0.5)).mul(2);
-  const rings = mx_noise_float(vec2(across.mul(18), 0.5)).mul(0.5).add(0.5);
-  const wood = mix(vec3(0.3, 0.22, 0.13), vec3(0.46, 0.36, 0.23), rings).mul(mix(1.0, 0.6, smoothstep(0.75, 1.0, across)));
+  const rings = smoothstep(0.55, 0.75, fract(across.mul(4.5)));
+  const wood = rgb(LOOK.wood).mul(mix(1.0, 0.82, rings)).mul(mix(1.0, 0.7, smoothstep(0.78, 1.0, across)));
   // Moss along the top, in patches.
   const patches = smoothstep(0.35, 0.75, mx_noise_float(positionWorld.mul(1.7)).mul(0.5).add(0.5));
   const top = smoothstep(0.05, 0.65, normalWorld.y);
   const moss = attribute('moss', 'float').mul(top).mul(mix(0.55, 1.0, patches)).mul(float(1).sub(cap));
-  const mossColour = vec3(0.07, 0.13, 0.03).mul(mix(0.8, 1.25, patches));
-  mat.colorNode = mix(mix(barkColour, mossColour, moss), wood, cap);
-  mat.normalNode = normalMap(texture(bark.normal, st), vec2(float(1).sub(cap).mul(float(1).sub(moss.mul(0.6)))));
-  mat.aoNode = mix(texture(bark.orm, st).r, float(1), cap);
+  const mossColour = rgb(LOOK.moss).mul(mix(0.85, 1.12, patches));
+  mat.colorNode = mix(mix(bark, mossColour, moss), wood, cap);
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'logs';

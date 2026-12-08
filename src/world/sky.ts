@@ -329,6 +329,8 @@ export class SkyLighting {
   /** The ambient light's colour times its strength, for things that work out their own lighting. */
   readonly ambient = uniform(new THREE.Color());
   exposure = 0.5;
+  /** 1 once it's dark (src/sim/sky.ts, lightLevels). */
+  night = 0;
   /** How far into the forest the eye is, 0 to 1, eased so eyes take a moment to adjust. */
   private inForest = 0;
   private hemiBase = 1;
@@ -408,8 +410,10 @@ export class SkyLighting {
     this.hemiBase = 0.95 * lv.day + 0.55 * lv.twilight + (0.16 + 0.3 * lv.moonUp) * lv.night;
     this.exposureBase = exposureFor(s.sunAltitude);
     this.day = lv.day;
+    this.night = lv.night;
     this.applyForest();
-    this.fogDensity.value = 0.0026 + 0.0012 * lv.night;
+    // Light haze: the bright, stylised look wants the far trees clear, just a little softer.
+    this.fogDensity.value = 0.0011 + 0.0012 * lv.night;
   }
 
   /**

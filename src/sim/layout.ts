@@ -10,25 +10,29 @@ export type TreeKind = string;
 export type RockKind = 0 | 1 | 2;
 
 export interface TreeKindDef {
-  preset: string;
-  leaf: string;
-  bark: string;
-  leafTint: string;
-  barkTint: string;
+  /** cone (pines and firs), round (a trunk under a crown of balls) or bush (balls on the ground): src/world/trees.ts. */
+  shape: 'cone' | 'round' | 'bush';
   seed: number;
   height: number;
+  /** Where the crown starts, and how wide it is (its radius), as shares of the height. */
+  crownStart?: number;
+  width: number;
+  /** Stacked cones (cone), or balls in the crown (round and bush). */
+  tiers?: number;
+  blobs?: number;
+  /** 2 for rounder balls (costs more to draw). */
+  detail?: number;
+  /** Colours: the bark, dark marks on it, the leaves (shade, then sunlit top) and small flowers. */
+  trunk?: string;
+  marks?: string;
+  leaves: [string, string];
+  flowers?: string;
   far?: boolean;
   bush?: boolean;
   /** What it is, as named in content/words.json (things): oak, pine, bush and so on. */
   thing?: string;
   /** Its crown, for finding what's looked at: where it sits, how wide and how tall, as shares of the height. */
   crown?: [number, number, number];
-  /** How much lighter the bark and leaves are drawn than their textures (1 is as they are). */
-  barkLight?: number;
-  leafLight?: number;
-  /** Changes to the EZ-Tree preset, and the simpler shape for trees away from you (src/world/trees.ts). */
-  tune?: Record<string, unknown>;
-  simple?: Record<string, unknown>;
 }
 
 export const TREE_KINDS = world.trees.kinds as unknown as Record<TreeKind, TreeKindDef>;

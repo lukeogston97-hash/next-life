@@ -1,5 +1,5 @@
-// Grass: many thin blades drawn in a square that follows the camera, with the ground's own grassy
-// texture carrying on beyond it. Each blade belongs to a fixed spot in the world (worked out from where
+// Grass: many short, chunky blades in the bright, stylised look, drawn in a square that follows the
+// camera, with the ground's own colour carrying on beyond it. Each blade belongs to a fixed spot in the world (worked out from where
 // it is, not which blade it is), so moving never makes it jump. Heights and widths: content/world.json.
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
@@ -8,6 +8,7 @@ const {abs, cameraPosition, ceil, clamp, cos, dot, float, hash, instanceIndex, m
 import { landUV } from './terrain';
 import world from '../../content/world.json';
 import type { SkyUniforms } from './sky';
+import { LOOK, colour } from './shapes';
 
 export interface GrassField {
   mesh: THREE.Mesh;
@@ -101,14 +102,18 @@ export function makeGrass(side: number, size: number, land: THREE.DataTexture, s
   const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
   mat.positionNode = vec3(root.x.add(across.x).add(bend.x), land4.r.add(up), root.y.add(across.y).add(bend.y));
 
-  // Colours worked out once per blade, then passed on to the pixels.
-  const lush = mx_noise_float(root.mul(0.05).add(vec2(5.3, 9.1))).mul(0.5).add(0.5);
-  const green = mix(vec3(0.19, 0.29, 0.08), vec3(0.35, 0.44, 0.13), r1).mul(mix(0.88, 1.08, lush));
-  const dry = vec3(0.5, 0.44, 0.26);
-  const meadowTip = mix(green.mul(1.22).add(vec3(0.05, 0.04, 0.0)), dry, step(0.9, r4).mul(0.85).add(smoothstep(0.55, 0.15, lush).mul(0.25)));
-  const reedTip = mix(vec3(0.24, 0.31, 0.11), vec3(0.3, 0.33, 0.14), r1);
+  // Colours worked out once per blade, then passed on to the pixels: the meadow's own greens
+  // (the same patches as the ground's, src/world/terrain.ts), lighter at the tips.
+  const rgb = (hex: string) => {
+    const c = colour(hex);
+    return vec3(c.r, c.g, c.b);
+  };
+  const lush = mx_noise_float(root.mul(0.045).add(vec2(5.3, 9.1))).mul(0.5).add(0.5);
+  const green = mix(rgb(LOOK.meadow[0]), rgb(LOOK.meadow[1]), smoothstep(0.2, 0.85, lush)).mul(mix(0.9, 1.1, r1));
+  const meadowTip = mix(green.mul(1.08), rgb(LOOK.grassTips), mix(0.25, 0.6, r4));
+  const reedTip = mix(rgb(LOOK.reeds[0]), rgb(LOOK.reeds[1]), r1);
   const tip = varying(mix(meadowTip, reedTip, reed));
-  const rootCol = varying(mix(green.mul(0.3), vec3(0.06, 0.1, 0.04), reed));
+  const rootCol = varying(mix(green.mul(0.62), rgb(LOOK.reeds[0]).mul(0.6), reed));
   const flowers = world.grass.flowers.colours.map((hex) => new THREE.Color(hex));
   const pickF = (i: number) => vec3(flowers[i].r, flowers[i].g, flowers[i].b);
   const flowerCol = varying(
@@ -122,7 +127,7 @@ export function makeGrass(side: number, size: number, land: THREE.DataTexture, s
   const blade = mix(rootCol, tip, smoothstep(0.0, 0.9, vT));
   const top = smoothstep(0.8, 0.86, vT);
   const withFlower = mix(blade, flowerCol, top.mul(step(0.5, head).mul(step(head, 1.5))));
-  mat.colorNode = mix(withFlower, vec3(0.16, 0.09, 0.04), top.mul(step(1.5, head)));
+  mat.colorNode = mix(withFlower, rgb(LOOK.reedHead), top.mul(step(1.5, head)));
   // Mostly-up normals leaning with the blade: a soft field, not shiny strips.
   mat.normalNode = transformNormalToView(normalize(vec3(vLean.x.mul(0.35), 1.0, vLean.y.mul(0.35))));
   // Light coming through the blades when looking towards the sun.

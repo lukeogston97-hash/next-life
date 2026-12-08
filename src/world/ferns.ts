@@ -1,12 +1,19 @@
 // Ferns: clumps of arching fronds on the forest floor (src/sim/layout.ts, fernSpots), drawn only near
-// the camera, where they can be seen. The frond texture is drawn by tools/plants/fern.py.
+// the camera, where they can be seen. In the bright, stylised look, each frond's leafy outline is drawn
+// in the shader (no texture): bright green, darker low in the clump, with a rib down the middle.
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 import type { FernSpot } from '../sim/layout';
 import { mulberry32 } from '../sim/noise';
 import type { SkyUniforms } from './sky';
+import { LOOK, colour } from './shapes';
 
-const { cameraPosition, clamp, dot, mix, normalize, positionLocal, positionWorld, pow, sin, texture, time, uv, vec3 } = T;
+const { abs, cameraPosition, clamp, dot, float, mix, normalize, positionLocal, positionWorld, pow, sin, smoothstep, step, time, uv, vec3 } = T;
+
+const rgb = (hex: string) => {
+  const c = colour(hex);
+  return vec3(c.r, c.g, c.b);
+};
 
 /**
  * One clump of fronds round a middle, arching out and down: a few younger ones standing up in the middle,
@@ -67,22 +74,25 @@ function clumpGeometry(seed: number, fronds: number, spread: number): THREE.Buff
   return geo;
 }
 
-function fernMaterial(frond: THREE.Texture, sky: SkyUniforms): THREE.MeshStandardNodeMaterial {
+function fernMaterial(sky: SkyUniforms): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8, metalness: 0, alphaTest: 0.5 });
-  // A little sharper than the screen size asks for, so the leaflets stay apart a few metres away.
-  const leaf = texture(frond, uv()).bias(-0.6);
-  // Darker low in the clump, where the fronds shade each other.
-  const col = leaf.rgb.mul(mix(0.55, 1.05, uv().y));
+  const along = uv().y;
+  const across = abs(uv().x.sub(0.5)).mul(2);
+  // The frond's outline: widest past the middle, coming to a point, with a notch for each pair of leaflets.
+  const shape = pow(sin(clamp(along.mul(1.04), 0.0, 1.0).mul(Math.PI)), 0.75).mul(abs(sin(along.mul(30.0))).mul(0.3).add(0.7));
+  mat.opacityNode = step(across, shape.mul(0.96));
+  // Darker low in the clump, where the fronds shade each other, with a darker rib down the middle.
+  const rib = smoothstep(0.09, 0.0, across);
+  const col = mix(rgb(LOOK.fern[0]), rgb(LOOK.fern[1]), smoothstep(0.0, 0.9, along)).mul(mix(1.0, 0.72, rib)).mul(mix(0.7, 1.0, smoothstep(0.0, 0.45, along)));
   mat.colorNode = col;
-  mat.opacityNode = leaf.a;
   // A gentle sway, more at the tips.
   const p = positionLocal;
   const phase = dot(positionWorld.xz, T.vec2(0.7, 1.3));
-  const tip = uv().y.mul(uv().y);
+  const tip = along.mul(along);
   mat.positionNode = p.add(vec3(sin(time.mul(1.3).add(phase)), 0, sin(time.mul(1.1).add(phase.mul(1.4)))).mul(tip.mul(0.035)));
   // Light through the fronds when looking towards the sun.
   const view = normalize(positionWorld.sub(cameraPosition));
-  const through = pow(clamp(dot(view, normalize(sky.sunDir)), 0.0, 1.0), 2.5).mul(0.32);
+  const through = pow(clamp(dot(view, normalize(sky.sunDir)), 0.0, 1.0), 2.5).mul(float(0.3));
   mat.emissiveNode = sky.sunLight.mul(col).mul(through);
   return mat;
 }
@@ -94,10 +104,10 @@ export interface Ferns {
 }
 
 /** range: ferns closer than this to the camera are drawn (metres). */
-export function makeFerns(spots: readonly FernSpot[], frond: THREE.Texture, sky: SkyUniforms, range: number, groundAt: (x: number, z: number) => number): Ferns {
+export function makeFerns(spots: readonly FernSpot[], sky: SkyUniforms, range: number, groundAt: (x: number, z: number) => number): Ferns {
   const group = new THREE.Group();
   group.name = 'ferns';
-  const material = fernMaterial(frond, sky);
+  const material = fernMaterial(sky);
   const kinds = [clumpGeometry(7, 14, 0), clumpGeometry(11, 18, 1)].map((geo, kind) => {
     const list = spots.filter((s) => s.kind === kind);
     const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
@@ -114,7 +124,7 @@ export function makeFerns(spots: readonly FernSpot[], frond: THREE.Texture, sky:
         new THREE.Quaternion().setFromAxisAngle(up, s.turn),
         new THREE.Vector3(s.size, s.size * (0.85 + s.tint * 0.3), s.size),
       ),
-      tint: new THREE.Color(0.9 + s.tint * 0.3, 0.9 + s.tint * 0.2, 0.55 + (1 - s.tint) * 0.2),
+      tint: new THREE.Color(0.92 + s.tint * 0.16, 0.94 + s.tint * 0.1, 0.86 + (1 - s.tint) * 0.14),
     }));
     return { mesh, placed };
   });

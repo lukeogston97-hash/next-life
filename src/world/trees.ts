@@ -1,124 +1,195 @@
-// Trees and bushes: shapes grown by EZ-Tree (src/world/vendor/ez-tree) from the kinds in
-// content/world.json, drawn as instances with our own bark and leaf materials. Leaves sway in the wind
-// and glow a little against the sun.
+// Trees and bushes in Next Life's bright, stylised look (Luke, 8 Dec 2026): chunky shapes made here in
+// code from the kinds in content/world.json, coloured in the shapes themselves (no textures) and drawn as
+// instances. Pines and firs are stacked cones; oaks, ash and birch a trunk under a crown of soft balls that
+// shade together like one big ball; bushes are a few balls on the ground. Crowns sway in the wind.
 //
-// A dense forest is a lot to draw, so each kind is drawn three ways: its full shape for trees near you,
-// a simpler one (fewer, bigger leaves on fewer branches) a little further off, and beyond that a picture
-// of the tree turned to face you (baked when the world is made). Trees move between them as you do.
+// Each kind has two shapes: its full shape near you and a simpler one further off. Trees swap between
+// them as you move, nearest first and within the triangle budget (src/world/quality.ts), so a thicker
+// forest never costs more to draw.
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
-
-const { cameraPosition, clamp, dot, instancedBufferAttribute, mx_noise_float, normalMap, normalize, positionGeometry, positionLocal, positionWorld, pow, sin, texture, time, uv, vec2, vec3 } = T;
 import { heightAt } from '../sim/land';
 import { mulberry32 } from '../sim/noise';
-import type { SkyUniforms } from './sky';
 import { TREE_KINDS, type TreeKind, type TreeKindDef, type TreeSpot } from '../sim/layout';
-// @ts-ignore: plain JavaScript, kept as it came (see the folder's LICENSE).
-import { Tree } from './vendor/ez-tree/tree.js';
-// @ts-ignore: plain JavaScript.
-import { loadPreset } from './vendor/ez-tree/presets/index.js';
+import { LOOK, ShapeBuilder, between, colour, ease, lumpyBall, place } from './shapes';
 
-export interface BarkTextures {
-  color: THREE.Texture;
-  normal: THREE.Texture;
-  orm: THREE.Texture;
+const { attribute, mx_noise_float, positionLocal, sin, time, vec2, vec3 } = T;
+
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+/** A kind's shape, standing 1 high (each tree is scaled by its height). simple: the far shape. */
+export function growTree(kind: TreeKindDef, simple: boolean): THREE.BufferGeometry {
+  const b = new ShapeBuilder();
+  const rand = mulberry32(kind.seed * 7_919 + 3);
+  if (kind.shape === 'cone') growCone(b, kind, simple, rand);
+  else if (kind.shape === 'bush') growBush(b, kind, simple, rand);
+  else growRound(b, kind, simple, rand);
+  return b.build(1);
 }
 
-/** Textures by name, as the kinds in content/world.json ask for them. */
-export interface TreeTextures {
-  bark: Record<string, BarkTextures>;
-  leaves: Record<string, THREE.Texture>;
+/** A trunk from the ground up to top, slightly narrower at the top, with dark marks if the kind has them. */
+function trunk(b: ShapeBuilder, kind: TreeKindDef, top: number, radius: number, simple: boolean): void {
+  const marks = kind.marks ? colour(kind.marks) : null;
+  const geo = new THREE.CylinderGeometry(radius * 0.62, radius, top + 0.04, simple ? 5 : 8, marks && !simple ? 14 : 2, true);
+  const bark = colour(kind.trunk ?? LOOK.bark);
+  b.add(geo, place(0, top / 2 - 0.02, 0), (p, _n, c) => {
+    // A little darker at the foot, where it meets the ground.
+    c.copy(bark).multiplyScalar(0.78 + 0.3 * ease(0, top, p.y));
+    if (marks && Math.sin(p.y * 61 + Math.atan2(p.z, p.x) * 2.0) * Math.sin(p.y * 23 + 1.3) > 0.42) c.copy(marks);
+  }, { sway: (p) => p.y * p.y * 0.6 });
+  geo.dispose();
 }
 
-type Kind = TreeKindDef;
-type Options = Record<string, unknown>;
-
-/** Copies settings into EZ-Tree's options, keeping whatever isn't named (content/world.json tune, simple). */
-function merge(into: Options, from: Options | undefined): void {
-  if (!from) return;
-  for (const [k, v] of Object.entries(from)) {
-    if (k === '_help') continue;
-    if (v && typeof v === 'object' && !Array.isArray(v) && into[k] && typeof into[k] === 'object') merge(into[k] as Options, v as Options);
-    else into[k] = v;
+/** Pines and firs: cones stacked up the trunk, each a little smaller, lighter towards the top. */
+function growCone(b: ShapeBuilder, kind: TreeKindDef, simple: boolean, rand: () => number): void {
+  const tiers = simple ? Math.max(2, (kind.tiers ?? 4) - 1) : kind.tiers ?? 4;
+  const sides = simple ? 6 : 12;
+  const start = kind.crownStart ?? 0.3;
+  const span = 1 - start;
+  const tierH = span * (1.75 / (tiers + 0.75));
+  const dark = colour(kind.leaves[0]);
+  const light = colour(kind.leaves[1]);
+  trunk(b, kind, start + tierH * 0.6, Math.max(0.018, kind.width * 0.1), simple);
+  for (let i = 0; i < tiers; i++) {
+    const f = tiers === 1 ? 0 : i / (tiers - 1);
+    const base = start + f * (span - tierH);
+    const r = kind.width * (1 - 0.68 * f) * (0.93 + rand() * 0.14);
+    const geo = new THREE.ConeGeometry(r, tierH, sides, 1, false);
+    const m = place((rand() - 0.5) * 0.01, base + tierH / 2, (rand() - 0.5) * 0.01, (rand() - 0.5) * 0.07, rand() * Math.PI * 2, (rand() - 0.5) * 0.07);
+    b.add(geo, m, (p, n, c) => {
+      if (n.y < -0.6) {
+        // Underneath: in shade.
+        c.copy(dark).multiplyScalar(0.5);
+        return;
+      }
+      const up = ease(base, base + tierH, p.y);
+      c.copy(dark).lerp(light, Math.min(1, 0.12 + 0.5 * up + 0.35 * f));
+      // The rim of each tier is a touch darker, so the layers read.
+      c.multiplyScalar(0.84 + 0.16 * ease(0, 0.25, up));
+    }, {
+      sway: (p) => p.y * p.y,
+      // Faces lean up a little, for softer shading.
+      bend: (_p, n) => {
+        if (n.y > -0.6) n.y += 0.3;
+        n.normalize();
+      },
+    });
+    geo.dispose();
   }
 }
 
-/** The simpler shape for far trees, where a kind doesn't say: fewer branches and bigger leaves. */
-function simplify(o: Options): void {
-  const b = o.branch as Record<string, Record<string, number> & { levels?: number }>;
-  const leaves = o.leaves as Record<string, number>;
-  const evergreen = o.type === 'evergreen';
-  for (const l of ['1', '2', '3']) {
-    b.sections[l] = Math.max(2, Math.round(b.sections[l] * 0.45));
-    b.segments[l] = Math.max(3, Math.round(b.segments[l] * 0.6));
-  }
-  b.sections['0'] = Math.max(4, Math.round(b.sections['0'] * 0.6));
-  b.segments['0'] = Math.max(5, Math.round(b.segments['0'] * 0.75));
-  if (evergreen) {
-    b.children['0'] = Math.round(b.children['0'] * 0.55);
-    leaves.count = Math.max(4, Math.round(leaves.count * 0.55));
-    leaves.size *= 1.35;
-  } else {
-    leaves.count = Math.max(3, Math.round(leaves.count * 0.5));
-    leaves.size *= 1.4;
-  }
+interface Ball {
+  at: THREE.Vector3;
+  r: number;
+  shade: number;
 }
 
-/** Grows one tree shape (full, or simple for trees away from you) and returns its geometry, scaled so it
- *  stands 1 m tall with its base at 0. */
-export function growTree(kind: Kind, simple: boolean): { branches: THREE.BufferGeometry; leaves: THREE.BufferGeometry; scale: { x: number; y: number } } {
-  const tree = new Tree();
-  const opts = loadPreset(kind.preset) as Options;
-  opts.seed = kind.seed;
-  merge(opts, kind.tune as Options | undefined);
-  if (simple) {
-    if (kind.simple) merge(opts, kind.simple as Options);
-    else simplify(opts);
+/** Balls packed in a crown: one in the middle, the rest round it, a little more up top than below. */
+function crownBalls(count: number, centre: THREE.Vector3, rx: number, ry: number, rand: () => number): Ball[] {
+  const balls: Ball[] = [{ at: centre.clone().add(new THREE.Vector3(0, ry * 0.12, 0)), r: Math.min(rx, ry) * 0.86, shade: 1 }];
+  const turn = rand() * Math.PI * 2;
+  for (let k = 1; k < count; k++) {
+    const a = turn + k * GOLDEN * 2.1 + rand() * 0.5;
+    const e = -0.3 + rand() * 0.95;
+    const out = 0.52 + rand() * 0.18;
+    balls.push({
+      at: centre.clone().add(new THREE.Vector3(Math.cos(a) * Math.cos(e) * rx * out, Math.sin(e) * ry * 0.72, Math.sin(a) * Math.cos(e) * rx * out)),
+      r: (0.46 + rand() * 0.16) * Math.min(rx, ry * 1.2),
+      shade: 0.92 + rand() * 0.16,
+    });
   }
-  tree.loadFromJson(opts);
-  const branches: THREE.BufferGeometry = tree.branchesMesh.geometry;
-  const leaves: THREE.BufferGeometry = tree.leavesMesh.geometry;
-  branches.computeBoundingBox();
-  leaves.computeBoundingBox();
-  const box = new THREE.Box3().union(branches.boundingBox!).union(leaves.boundingBox!);
-  const s = 1 / Math.max(0.001, box.max.y - box.min.y);
-  for (const g of [branches, leaves]) {
-    g.translate(0, -box.min.y, 0);
-    g.scale(s, s, s);
-    g.computeBoundingSphere();
-  }
-  return { branches, leaves, scale: tree.options.bark.textureScale };
+  return balls;
 }
 
-function barkMaterial(tex: TreeTextures, kind: Kind, uvScale: { x: number; y: number }): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-  const bark = tex.bark[kind.bark] ?? tex.bark.oak;
-  const st = uv().mul(vec2(uvScale.x, 1 / uvScale.y));
-  mat.colorNode = texture(bark.color, st).rgb.mul(new THREE.Color(kind.barkTint).multiplyScalar(kind.barkLight ?? 1));
-  mat.normalNode = normalMap(texture(bark.normal, st));
-  const orm = texture(bark.orm, st);
-  mat.roughnessNode = orm.g.mul(0.2).add(0.78);
-  mat.aoNode = orm.r;
-  return mat;
+/** Paints a crown so all its balls shade together like one big soft ball: darker inside and below. */
+function addCrown(b: ShapeBuilder, balls: Ball[], centre: THREE.Vector3, rx: number, ry: number, dark: THREE.Color, light: THREE.Color, detail: number, seed: number, sway: number): void {
+  const rel = new THREE.Vector3();
+  const out = new THREE.Vector3();
+  balls.forEach((ball, i) => {
+    const geo = lumpyBall(detail, seed + i * 13);
+    const stretch = ry > rx ? Math.min(1.5, Math.sqrt(ry / rx)) : 1;
+    const m = place(ball.at.x, ball.at.y, ball.at.z, 0, i * 1.9, 0, ball.r * 2, ball.r * 2 * stretch, ball.r * 2);
+    b.add(geo, m, (p, n, c) => {
+      rel.subVectors(p, centre).set(rel.x / rx, rel.y / ry, rel.z / rx);
+      const outward = ease(0.35, 1.05, rel.length());
+      const high = ease(-1, 1, rel.y);
+      c.copy(dark).lerp(light, Math.min(1, 0.08 + 0.52 * high + 0.3 * Math.max(0, n.y)));
+      c.multiplyScalar((0.7 + 0.3 * outward) * ball.shade);
+    }, {
+      sway: (p) => p.y * p.y * sway,
+      bend: (p, n) => {
+        out.subVectors(p, centre).set(out.x / rx, out.y / ry, out.z / rx).normalize();
+        n.multiplyScalar(0.42).addScaledVector(out, 0.58).normalize();
+      },
+    });
+    geo.dispose();
+  });
 }
 
-function leafMaterial(tex: TreeTextures, kind: Kind, sky: SkyUniforms): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.75, metalness: 0, alphaTest: 0.5 });
-  const leaf = texture(tex.leaves[kind.leaf] ?? tex.leaves.oak, uv());
-  const col = leaf.rgb.mul(new THREE.Color(kind.leafTint).multiplyScalar(kind.leafLight ?? 1));
-  mat.colorNode = col;
-  mat.opacityNode = leaf.a;
-  // Sway: slow gusts across the forest, a quicker flutter at each leaf's tip.
+/** Oaks, ash and birch: a trunk with a few branches up into a crown of soft balls. */
+function growRound(b: ShapeBuilder, kind: TreeKindDef, simple: boolean, rand: () => number): void {
+  const start = kind.crownStart ?? 0.35;
+  const rx = kind.width;
+  const ry = (1 - start) * 0.5;
+  const centre = new THREE.Vector3(0, start + ry, 0);
+  const radius = Math.max(0.016, rx * 0.09);
+  trunk(b, kind, centre.y, radius, simple);
+  const balls = crownBalls(simple ? 3 : kind.blobs ?? 6, centre, rx, ry, rand);
+  if (!simple) {
+    // Branches from the top of the trunk out into the crown, seen from underneath.
+    const bark = colour(kind.trunk ?? LOOK.bark);
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + rand();
+      const from = new THREE.Vector3(0, start + ry * 0.1, 0);
+      const to = new THREE.Vector3(Math.cos(a) * rx * 0.55, start + ry * (0.75 + rand() * 0.4), Math.sin(a) * rx * 0.55);
+      const geo = new THREE.CylinderGeometry(radius * 0.32, radius * 0.55, 1, 6, 1, true);
+      b.add(geo, between(from, to), (_p, _n, c) => c.copy(bark).multiplyScalar(0.9), { sway: (p) => p.y * p.y * 0.8 });
+      geo.dispose();
+    }
+  }
+  addCrown(b, balls, centre, rx, ry, colour(kind.leaves[0]), colour(kind.leaves[1]), simple ? 0 : kind.detail ?? 1, kind.seed, 1);
+}
+
+/** Bushes: a few soft balls on the ground, some with small flowers. */
+function growBush(b: ShapeBuilder, kind: TreeKindDef, simple: boolean, rand: () => number): void {
+  const rx = kind.width;
+  const ry = 0.5;
+  const centre = new THREE.Vector3(0, 0.46, 0);
+  const balls = crownBalls(simple ? 2 : kind.blobs ?? 4, centre, rx, ry, rand).map((ball) => {
+    // Keep them down on the ground.
+    ball.at.y = Math.max(ball.at.y, ball.r * 0.6);
+    return ball;
+  });
+  addCrown(b, balls, centre, rx, ry, colour(kind.leaves[0]), colour(kind.leaves[1]), simple ? 0 : kind.detail ?? 1, kind.seed, 0.35);
+  if (simple || !kind.flowers) return;
+  const petal = colour(kind.flowers);
+  const middle = colour('#ffd84a');
+  const dot = new THREE.IcosahedronGeometry(0.5, 0);
+  for (let k = 0; k < 14; k++) {
+    const ball = balls[k % balls.length];
+    const a = rand() * Math.PI * 2;
+    const e = 0.15 + rand() * 1.1;
+    const dir = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+    const at = ball.at.clone().addScaledVector(dir, ball.r * 0.97);
+    const size = 0.05 + rand() * 0.025;
+    b.add(dot, place(at.x, at.y, at.z, rand(), rand(), rand(), size), (p, _n, c) => {
+      c.copy(p.distanceTo(at) < size * 0.3 ? middle : petal);
+    }, { sway: (p) => p.y * p.y * 0.35 });
+  }
+  dot.dispose();
+}
+
+/** One material for every tree: colours from the shapes, a tint per tree, and the wind. */
+function treeMaterial(): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  // Here positionLocal is already where the tree stands in the world, in metres.
   const p = positionLocal;
-  const gust = mx_noise_float(p.xz.mul(0.04).add(vec2(time.mul(0.18), time.mul(0.11)))).mul(0.5).add(0.5);
-  const phase = dot(p, vec3(0.9, 0.7, 1.1));
-  const tipMove = uv().y.mul(gust.mul(0.09).add(0.025));
-  const sway = vec3(sin(time.mul(1.7).add(phase)), sin(time.mul(1.3).add(phase.mul(1.7))).mul(0.4), sin(time.mul(1.5).add(phase.mul(0.6))));
-  mat.positionNode = p.add(sway.mul(tipMove));
-  // Light through the leaves when looking towards the sun.
-  const view = normalize(positionWorld.sub(cameraPosition));
-  const through = pow(clamp(dot(view, normalize(sky.sunDir)), 0.0, 1.0), 3.0).mul(0.22);
-  mat.emissiveNode = sky.sunLight.mul(col).mul(through);
+  const sway = attribute('sway', 'float');
+  // Slow gusts across the forest, and a gentle rock back and forth.
+  const gust = mx_noise_float(p.xz.mul(0.03).add(vec2(time.mul(0.15), time.mul(0.09)))).mul(0.5).add(0.5);
+  const phase = p.x.mul(0.06).add(p.z.mul(0.045));
+  const move = vec3(sin(time.mul(1.1).add(phase)), 0.0, sin(time.mul(0.87).add(phase.mul(1.4))).mul(0.6));
+  mat.positionNode = p.add(move.mul(sway.mul(gust.mul(0.3).add(0.05))));
   return mat;
 }
 
@@ -136,252 +207,84 @@ export interface TreeOptions {
   /** Trees closer than this, in metres, get their full shape, as many as fit in nearTriangles (nearest first). */
   detail: number;
   nearTriangles: number;
-  /** Trees closer than this get their simpler shape, as many as fit in middleTriangles; the rest are pictures. */
-  middle: number;
-  middleTriangles: number;
   /** Whether trees with their simpler shape cast shadows (those with their full shape always do). */
-  middleShadows: boolean;
-  /** Height in pixels of each kind's picture. */
-  pictureSize: number;
-  /** For checks: every tree full ('near'), simple ('middle') or a picture ('far'). */
-  force?: 'near' | 'middle' | 'far';
-}
-
-/** The sky's light on everything (SkyLighting.ambient): a colour uniform. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Ambient = any;
-
-/** A pair of instanced meshes (bark and leaves) sharing one list of trees. */
-class Pair {
-  readonly bark: THREE.InstancedMesh;
-  readonly leaves: THREE.InstancedMesh;
-  constructor(shape: ReturnType<typeof growTree>, bark: THREE.Material, leaves: THREE.Material, size: number, group: THREE.Group, shadows: boolean) {
-    this.bark = new THREE.InstancedMesh(shape.branches, bark, Math.max(1, size));
-    this.leaves = new THREE.InstancedMesh(shape.leaves, leaves, Math.max(1, size));
-    for (const mesh of [this.bark, this.leaves]) {
-      mesh.castShadow = shadows;
-      mesh.receiveShadow = true;
-      mesh.count = 0;
-      group.add(mesh);
-    }
-  }
-  set(i: number, m: THREE.Matrix4, c: THREE.Color): void {
-    this.bark.setMatrixAt(i, m);
-    this.leaves.setMatrixAt(i, m);
-    this.leaves.setColorAt(i, c);
-  }
-  done(count: number): void {
-    for (const mesh of [this.bark, this.leaves]) {
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      mesh.visible = count > 0;
-    }
-  }
-}
-
-/**
- * A picture of a kind of tree, seen from the side, drawn once when the world is made. Far trees are
- * drawn as this picture, turned to face you: two triangles instead of thousands. Lit by a light from
- * the front and above, so the picture keeps the crown's shading; the game's own sun and sky are added
- * when it's drawn.
- */
-function bakePicture(renderer: THREE.WebGPURenderer, shape: ReturnType<typeof growTree>, bark: THREE.MeshStandardNodeMaterial, leaves: THREE.MeshStandardNodeMaterial, height: number): { texture: THREE.Texture; width: number } {
-  // Wide enough for the tree turned any way.
-  let half = 0.05;
-  for (const g of [shape.branches, shape.leaves]) {
-    const b = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!);
-    half = Math.max(half, -b.min.x, b.max.x, -b.min.z, b.max.z);
-  }
-  const width = half * 2;
-  const target = new THREE.RenderTarget(Math.max(32, Math.round((height * width) / 4) * 4), height, {
-    type: THREE.UnsignedByteType,
-    generateMipmaps: true,
-    minFilter: THREE.LinearMipmapLinearFilter,
-    magFilter: THREE.LinearFilter,
-  });
-  target.texture.colorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene();
-  // Plain copies of the tree's colours, without the sway.
-  const plainBark = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-  plainBark.colorNode = bark.colorNode;
-  const plainLeaves = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 1, metalness: 0, alphaTest: 0.5 });
-  plainLeaves.colorNode = leaves.colorNode;
-  plainLeaves.opacityNode = leaves.opacityNode;
-  scene.add(new THREE.Mesh(shape.branches, plainBark), new THREE.Mesh(shape.leaves, plainLeaves));
-  // About the colours themselves where lit from the front, a little darker deeper in.
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.62));
-  const light = new THREE.DirectionalLight(0xffffff, Math.PI * 0.45);
-  light.position.set(0.3, 0.8, 1);
-  scene.add(light);
-  const camera = new THREE.OrthographicCamera(-half, half, 1.01, -0.01, 0.1, 10);
-  camera.position.set(0, 0, 5);
-  camera.lookAt(0, 0, 0);
-  const before = { target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
-  renderer.setRenderTarget(target);
-  // Clear to the leaves' own dark green, so edges don't go dark as the picture gets smaller.
-  renderer.setClearColor(new THREE.Color(0.035, 0.05, 0.02), 0);
-  renderer.clear();
-  renderer.render(scene, camera);
-  renderer.setRenderTarget(before.target);
-  renderer.setClearColor(before.colour, before.alpha);
-  plainBark.dispose();
-  plainLeaves.dispose();
-  return { texture: target.texture, width };
-}
-
-/** All the far trees of one kind, each a picture turned to face the camera. */
-class Pictures {
-  readonly mesh: THREE.Mesh;
-  private readonly geometry: THREE.InstancedBufferGeometry;
-  private readonly at: THREE.InstancedBufferAttribute;
-  private readonly size: THREE.InstancedBufferAttribute;
-  private readonly tint: THREE.InstancedBufferAttribute;
-  constructor(baked: { texture: THREE.Texture; width: number }, count: number, sky: SkyUniforms, ambient: Ambient, group: THREE.Group) {
-    const n = Math.max(1, count);
-    const plane = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
-    this.geometry = new THREE.InstancedBufferGeometry();
-    this.geometry.index = plane.index;
-    this.geometry.setAttribute('position', plane.getAttribute('position'));
-    this.geometry.setAttribute('uv', plane.getAttribute('uv'));
-    this.at = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.size = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.tint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.geometry.setAttribute('at', this.at);
-    this.geometry.setAttribute('size', this.size);
-    this.geometry.setAttribute('tint', this.tint);
-    this.geometry.instanceCount = 0;
-
-    const mat = new THREE.MeshBasicNodeMaterial({ alphaTest: 0.5 });
-    const at = instancedBufferAttribute(this.at);
-    const size = instancedBufferAttribute(this.size);
-    // Turned about its trunk to face the camera (or the sun, when drawing shadows).
-    const facing = normalize(cameraPosition.sub(at).mul(vec3(1, 0, 1)).add(vec3(0.0001, 0, 0)));
-    const right = vec3(facing.z, 0, facing.x.negate());
-    mat.positionNode = at.add(right.mul(positionGeometry.x.mul(size.x))).add(vec3(0, positionGeometry.y.mul(size.y), 0));
-    // Half are drawn mirrored, so they don't all look the same. (Pictures drawn by the game come out
-    // with their first row at the top, the other way up from the plane's coordinates.)
-    const picture = texture(baked.texture, vec2(uv().x.sub(0.5).mul(size.z).add(0.5), uv().y.oneMinus()));
-    mat.opacityNode = picture.a;
-    // The sun on the side towards you, and the sky's light, as a tree is lit (see sky.ts). Much of a
-    // real crown is in its own shade, so the sun counts for less than on a flat surface.
-    const towards = normalize(facing.add(vec3(0, 0.35, 0)));
-    const sun = sky.sunLight.mul(clamp(dot(towards, normalize(sky.sunDir)), 0.0, 1.0).mul(0.3).add(0.05));
-    mat.colorNode = picture.rgb.mul(instancedBufferAttribute(this.tint)).mul(sun.add(ambient.mul(0.8))).mul(1 / Math.PI);
-    this.mesh = new THREE.Mesh(this.geometry, mat);
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = false;
-    this.mesh.receiveShadow = false;
-    group.add(this.mesh);
-  }
-  set(i: number, x: number, y: number, z: number, width: number, height: number, flip: boolean, c: THREE.Color): void {
-    this.at.setXYZ(i, x, y, z);
-    this.size.setXYZ(i, width, height, flip ? -1 : 1);
-    this.tint.setXYZ(i, c.r, c.g, c.b);
-  }
-  done(count: number): void {
-    this.geometry.instanceCount = count;
-    this.at.needsUpdate = true;
-    this.size.needsUpdate = true;
-    this.tint.needsUpdate = true;
-    this.mesh.visible = count > 0;
-  }
+  farShadows: boolean;
 }
 
 /** The trees and bushes, and which of the spots are drawn on this quality setting. */
-export function makeTrees(
-  spots: readonly TreeSpot[],
-  tex: TreeTextures,
-  sky: SkyUniforms,
-  ambient: Ambient,
-  renderer: THREE.WebGPURenderer,
-  opts: TreeOptions,
-): Trees {
+export function makeTrees(spots: readonly TreeSpot[], opts: TreeOptions): Trees {
   const group = new THREE.Group();
   group.name = 'trees';
   // Fewer far trees on lower settings: keep a steady share, picked the same way every time.
   const pickRand = mulberry32(90_210);
   const shown = spots.filter((s) => !s.far || pickRand() < opts.farShare);
+  const material = treeMaterial();
 
   const up = new THREE.Vector3(0, 1, 0);
   const q = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   const pos = new THREE.Vector3();
-  // Each tree's place, size and leaf colour, worked out once.
-  const placed = shown.map((s, i) => {
+  // Each tree's place, size and tint, worked out once.
+  const placed = shown.map((s) => {
     q.setFromAxisAngle(up, s.turn);
-    pos.set(s.x, heightAt(s.x, s.z) - 0.12, s.z);
-    const matrix = new THREE.Matrix4().compose(pos, q, scale.set(s.height, s.height, s.height));
-    const tint = new THREE.Color(0.88 + s.tint * 0.2, 0.9 + s.tint * 0.12, 0.78 + (1 - s.tint) * 0.2);
-    return { spot: s, matrix, tint, y: pos.y, flip: i % 2 === 0 };
+    pos.set(s.x, heightAt(s.x, s.z) - 0.06, s.z);
+    const matrix = new THREE.Matrix4().compose(pos, q, scale.setScalar(s.height));
+    const v = s.tint;
+    const tint = new THREE.Color(0.9 + v * 0.18, 0.94 + v * 0.1, 0.88 + (1 - v) * 0.16);
+    return { spot: s, matrix, tint };
   });
 
-  interface KindMeshes {
-    near: Pair;
-    middle: Pair;
-    far: Pictures;
-    width: number;
-    /** Triangles in one tree's full and simpler shapes. */
-    fullTriangles: number;
-    simpleTriangles: number;
-    trees: typeof placed;
-  }
-  const triangles = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
-  const kinds = new Map<TreeKind, KindMeshes>();
-  for (const [name, def] of Object.entries(TREE_KINDS)) {
+  const triangles = (g: THREE.BufferGeometry) => g.getAttribute('position').count / 3;
+  const instances = (geo: THREE.BufferGeometry, count: number, shadows: boolean) => {
+    const mesh = new THREE.InstancedMesh(geo, material, count);
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3).fill(1), 3);
+    mesh.castShadow = shadows;
+    // Crowns shade themselves softly in their own colours; shadows from the light map on them would
+    // break the soft balls into hard, jagged patches.
+    mesh.receiveShadow = false;
+    mesh.count = 0;
+    group.add(mesh);
+    return mesh;
+  };
+  interface KindMeshes { near: THREE.InstancedMesh; far: THREE.InstancedMesh; fullTriangles: number; trees: typeof placed }
+  const kinds: KindMeshes[] = [];
+  for (const [name, def] of Object.entries(TREE_KINDS) as [TreeKind, TreeKindDef][]) {
     const trees = placed.filter((p) => p.spot.kind === name);
     if (trees.length === 0) continue;
     const full = growTree(def, false);
     const simple = growTree(def, true);
-    const bark = barkMaterial(tex, def, full.scale);
-    const leaves = leafMaterial(tex, def, sky);
-    const picture = bakePicture(renderer, full, bark, leaves, opts.pictureSize);
-    kinds.set(name, {
-      near: new Pair(full, bark, leaves, trees.length, group, true),
-      middle: new Pair(simple, bark, leaves, trees.length, group, opts.middleShadows),
-      far: new Pictures(picture, trees.length, sky, ambient, group),
-      width: picture.width,
-      fullTriangles: triangles(full.branches) + triangles(full.leaves),
-      simpleTriangles: triangles(simple.branches) + triangles(simple.leaves),
-      trees,
-    });
+    kinds.push({ near: instances(full, trees.length, true), far: instances(simple, trees.length, opts.farShadows), fullTriangles: triangles(full), trees });
   }
-  const all = [...kinds.values()].flatMap((k) => k.trees.map((t) => ({ t, k, d2: 0 })));
+  const all = kinds.flatMap((k) => k.trees.map((t) => ({ t, k, d2: 0 })));
 
-  // Which trees get which, nearest first: full shapes near the camera, simpler ones further, pictures
-  // beyond, keeping to the triangle budgets however thick the forest is. Re-sorted only when the camera
-  // has moved a couple of metres, so most frames cost nothing.
+  // Nearest first: full shapes near the camera while the budget lasts, simpler ones for the rest.
+  // Re-sorted only when the camera has moved a couple of metres, so most frames cost nothing.
   const last = new THREE.Vector3(1e9, 0, 0);
   const sort = (camera: THREE.Vector3) => {
     const near = opts.detail * opts.detail;
-    const middle = opts.middle * opts.middle;
     for (const e of all) e.d2 = (e.t.spot.x - camera.x) ** 2 + (e.t.spot.z - camera.z) ** 2;
     all.sort((a, b) => a.d2 - b.d2);
-    let nearLeft = opts.nearTriangles;
-    let middleLeft = opts.middleTriangles;
-    const used = new Map<KindMeshes, { n: number; m: number; f: number }>();
-    for (const k of kinds.values()) used.set(k, { n: 0, m: 0, f: 0 });
+    let left = opts.nearTriangles;
+    const used = new Map<KindMeshes, { n: number; f: number }>(kinds.map((k) => [k, { n: 0, f: 0 }]));
     for (const { t, k, d2 } of all) {
       const u = used.get(k)!;
-      let band = opts.force;
-      if (!band) {
-        if (d2 < near && k.fullTriangles <= nearLeft) {
-          band = 'near';
-          nearLeft -= k.fullTriangles;
-        } else if (d2 < middle && k.simpleTriangles <= middleLeft) {
-          band = 'middle';
-          middleLeft -= k.simpleTriangles;
-        } else band = 'far';
+      if (d2 < near && k.fullTriangles <= left) {
+        left -= k.fullTriangles;
+        k.near.setMatrixAt(u.n, t.matrix);
+        k.near.setColorAt(u.n++, t.tint);
+      } else {
+        k.far.setMatrixAt(u.f, t.matrix);
+        k.far.setColorAt(u.f++, t.tint);
       }
-      if (band === 'near') k.near.set(u.n++, t.matrix, t.tint);
-      else if (band === 'middle') k.middle.set(u.m++, t.matrix, t.tint);
-      else k.far.set(u.f++, t.spot.x, t.y, t.spot.z, k.width * t.spot.height, t.spot.height, t.flip, t.tint);
     }
     for (const [k, u] of used) {
-      k.near.done(u.n);
-      k.middle.done(u.m);
-      k.far.done(u.f);
+      for (const [mesh, n] of [[k.near, u.n], [k.far, u.f]] as const) {
+        mesh.count = n;
+        mesh.visible = n > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor!.needsUpdate = true;
+        mesh.computeBoundingSphere();
+      }
     }
   };
 

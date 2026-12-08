@@ -52,16 +52,30 @@ describe('needs.json', () => {
 });
 
 describe('world.json', () => {
-  it('only grows kinds of tree that exist, with textures', () => {
-    const kinds = world.trees.kinds as Record<string, { preset: string; leaf: string; bark: string }>;
+  it('only grows kinds of tree that exist, each with a shape and colours', () => {
+    const kinds = world.trees.kinds as Record<string, { shape: string; width: number; leaves: string[]; trunk?: string; marks?: string; flowers?: string }>;
     for (const zone of Object.values(world.trees.zones)) {
       for (const k of Object.keys(zone)) if (k !== '_help') expect(kinds[k], `tree kind ${k}`).toBeTruthy();
     }
     for (const k of Object.keys(world.trees.bushes)) expect(kinds[k], `bush kind ${k}`).toBeTruthy();
+    for (const k of Object.keys(world.trees.undergrowth.kinds)) expect(kinds[k], `undergrowth kind ${k}`).toBeTruthy();
+    const hex = /^#[0-9a-f]{6}$/i;
     for (const [id, k] of Object.entries(kinds)) {
-      expect(asset(`leaves/${k.leaf}.webp`), `${id} leaves`).toBe(true);
-      expect(asset(`bark/${k.bark}_color.jpg`), `${id} bark`).toBe(true);
+      expect(['cone', 'round', 'bush'], `${id} shape`).toContain(k.shape);
+      expect(k.width, `${id} width`).toBeGreaterThan(0);
+      expect(k.leaves.length, `${id} leaves`).toBe(2);
+      for (const c of [...k.leaves, k.trunk, k.marks, k.flowers]) if (c !== undefined) expect(c, `${id} colour`).toMatch(hex);
     }
+  });
+
+  it('has the look\'s colours as proper colours', () => {
+    const hex = /^#[0-9a-f]{6}$/i;
+    const walk = (v: unknown, at: string): void => {
+      if (typeof v === 'string') {
+        if (!at.endsWith('_help')) expect(v, at).toMatch(hex);
+      } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${at}.${k}`);
+    };
+    walk(world.look, 'look');
   });
 });
 

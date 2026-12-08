@@ -2,14 +2,21 @@
 
 **The foundation is Luke's vision document, docs/vision.md (5 Dec 2026): read it before any significant decision.** This file keeps the decisions made since, and where a decision here differs from the vision document, this file wins.
 
-## The idea
+## Back on 8 Dec 2026: a new direction, still being worked out
+Luke archived Next Life on 6 Dec to work only on Pocket Life, then on 8 Dec paused Pocket Life and brought Next Life back, building on this project (Luke's pick). What he's said so far (not all decided):
+- A browser-based social experiment where people live their next life and can do anything: work a job, build a business, rent an apartment, build a house. Players really build the game over the years. It must be 24/7 online and persistent.
+- He likes the idea of just seeing what players create, with no restrictions, and a mix of The Sims, RuneScape, Minecraft, One Hour One Life, Pocket Life, SEED and GTA.
+- No game-run job centre to start the town. He asked whether it could start from nothing: stone age (like Pocket Life) or modern people on empty land is not decided yet.
+- Look: decided, bright and stylised 3D (below, and docs/design/world-look.md).
+
+## The idea (5 Dec 2026)
 A realistic online survival world that is also a social experiment. Everyone shares one world, and everything stays as players leave it. You live as one person, in real time. You'll probably die alone. Then you start a new person in the world the people before you left behind.
 
 ## Pillars
 Every decision gets checked against these (more in docs/vision.md).
 - Persistent: what players do stays. A cut tree is gone until someone plants a new one, and that takes real years. (One exception: everything is reset once, at the 1.0 release.)
 - Real time: one world clock, 1:1. Day and night, seasons, growing, hunger, thirst, health, energy and ageing all run in real time.
-- Realistic but approachable: how it looks, and how crafting, building, farming and the body work.
+- Realistic but approachable: how crafting, building, farming and the body work. How it looks: bright and stylised since 8 Dec 2026 (it was realistic before).
 - A social experiment: what people do with one shared world is the game.
 - Anywhere: plays in a browser on phones and computers.
 - Build for the future, develop for the present: strong foundations, no building for problems that don't exist yet.
@@ -29,6 +36,8 @@ Every decision gets checked against these (more in docs/vision.md).
 - Monetisation: not decided. Build nothing for it until it's agreed, and never pay-to-win.
 - Tech: TypeScript, Vite, three.js (WebGPU, falling back to WebGL 2), Preact for menus. Cloudflare Pages hosts the release and test links (docs/working.md). The server is a Cloudflare Worker with a Durable Object per world (docs/design/online.md). When players can change the world, it will be saved in map squares that only store what they changed.
 - Home screen (first build): docs/design/home-screen.md. Brand: docs/design/brand.md.
+- The look (Luke, 8 Dec 2026): bright, stylised 3D, after he shared Prison Architect 2 screenshots (full realistic 3D felt like too much; he wondered about isometric pixel art, and liked Pocket Life's low poly but wasn't sure it had enough detail). Everything in the world is made in code, with its colours in content/world.json. Prison Architect 2 guides the feel only: Next Life keeps its own shapes and characters. Shorter, chunkier trees. docs/design/world-look.md.
+- Main menu (Luke, 8 Dec 2026): keep the white NEXT LIFE name, a bit thicker; the new bright 3D world behind it. docs/design/home-screen.md.
 - Your person (Luke, 5 Dec 2026): male or female, ages 18 to 80 (18+ from 6 Dec 2026), height, weight, a couple of hair styles, hair and skin colour, caveman hide coverings only. Realistic (MakeHuman). docs/design/people.md.
 - Needs (Luke, 5 Dec 2026): health, hunger, thirst and energy start at 100% and drop in real time; people can die; nothing refills them yet; while you're away your person stays awake where you left them (may change). Four minimal rings. docs/design/needs.md.
 - Online (Luke, 5 Dec 2026): the server is the next-life Cloudflare Worker with a Durable Object per world; your person stays in the world offline; players see each other live; devices link with a short code. docs/design/online.md.

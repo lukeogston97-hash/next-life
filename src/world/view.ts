@@ -18,7 +18,7 @@ import { FollowCamera, type CameraKeys } from './follow';
 import { Player } from './player';
 import { PathGrid } from '../sim/paths';
 import type { Quality } from './quality';
-import { loadRockShapes, makeRocks } from './rocks';
+import { makeRockShapes, makeRocks } from './rocks';
 import { SkyLighting, makeSkyDome, makeSkyUniforms } from './sky';
 import { drawnGround, makeGround, makeLandTexture } from './terrain';
 import { REACH, lookAlong, thingsFrom, type Seen } from '../sim/things';
@@ -30,9 +30,12 @@ import { loadPeople } from './people/assets';
 import { Others } from './others';
 import { ageNow, type Look } from '../sim/people';
 
-const ASSETS = `${import.meta.env.BASE_URL}assets/`;
-
 export type Mode = 'home' | 'create' | 'play';
+
+/** How bright the picture is drawn, on top of the sky's own exposure: the Neutral look needs a little more
+ *  than ACES did by day, and less at night, so night looks like night. */
+const EXPOSURE = 1.55;
+const NIGHT_EXPOSURE = 0.5;
 
 /** You as the world needs you: your look, when you were made and where you are. */
 export interface YouState {
@@ -106,9 +109,10 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   });
   await renderer.init();
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Neutral keeps the world's bright colours true (ACES, used before, dulls and shifts them).
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = quality.shadowSize > 0;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let pixelRatio = Math.min(window.devicePixelRatio || 1, quality.maxPixelRatio);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
@@ -117,33 +121,7 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   host.appendChild(canvas);
   progress.step(0.1);
 
-  // Everything the world needs from the network, loaded together.
-  const loader = new THREE.TextureLoader();
-  const maxAniso = Math.min(8, renderer.getMaxAnisotropy?.() ?? 4);
-  const load = async (file: string, color: boolean, repeat = true) => {
-    const t = await loader.loadAsync(ASSETS + file);
-    if (color) t.colorSpace = THREE.SRGBColorSpace;
-    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = maxAniso;
-    progress.tick();
-    return t;
-  };
-  const barkNames = ['oak', 'pine', 'birch'];
-  const leafNames = ['oak', 'ash', 'aspen', 'pine'];
-  progress.expect(5 + barkNames.length * 3 + leafNames.length);
-  const loadBark = async (name: string) => {
-    const [color, normal, orm] = await Promise.all([load(`bark/${name}_color.jpg`, true), load(`bark/${name}_normal.jpg`, false), load(`bark/${name}_orm.jpg`, false)]);
-    return [name, { color, normal, orm }] as const;
-  };
-  const [grass, dirt, dirtNormal, barks, leafList, rockShapes, frond] = await Promise.all([
-    load('ground/grass_color.jpg', true),
-    load('ground/dirt_color.jpg', true),
-    load('ground/dirt_normal.jpg', false),
-    Promise.all(barkNames.map(loadBark)),
-    Promise.all(leafNames.map(async (n) => [n, await load(`leaves/${n}.webp`, true, false)] as const)),
-    loadRockShapes(ASSETS + 'rocks/rocks.glb').then((r) => (progress.tick(), r)),
-    load('plants/fern.webp', true, false),
-  ]);
+  progress.step(0.3);
 
   const scene = new THREE.Scene();
   const sky = makeSkyUniforms();
@@ -153,41 +131,34 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   scene.fogNode = fog(lighting.fogColor(), densityFogFactor(lighting.fogDensity));
 
   const land = makeLandTexture();
-  scene.add(makeGround(quality.terrainStep, land, { grass, dirt, dirtNormal }, quality.grassSize / 2));
+  scene.add(makeGround(quality.terrainStep, land, quality.grassSize / 2));
   scene.add(makeWater(land, sky, lighting));
   const grassField = makeGrass(quality.grassSide, quality.grassSize, land, sky);
   scene.add(grassField.mesh);
-  const lod = new URLSearchParams(location.search).get('lod');
   const allTrees = treeSpots();
-  const barkTextures = Object.fromEntries(barks);
-  const trees = makeTrees(allTrees, { bark: barkTextures, leaves: Object.fromEntries(leafList) }, sky, lighting.ambient, renderer, {
+  const trees = makeTrees(allTrees, {
     farShare: quality.farTrees,
     detail: quality.treeDetail,
     nearTriangles: quality.nearTriangles,
-    middle: quality.treeMiddle,
-    middleTriangles: quality.middleTriangles,
-    middleShadows: quality.middleShadows,
-    pictureSize: quality.pictureSize,
-    // For checks: ?lod=near draws every tree in full, ?lod=middle every tree simple, ?lod=far every tree as a picture.
-    force: lod === 'near' || lod === 'middle' || lod === 'far' ? lod : undefined,
+    farShadows: quality.farShadows,
   });
   scene.add(trees.group);
   const rocks = rockSpots();
   // People stand on the ground as it's drawn, so their feet don't sink in.
   const ground = drawnGround(quality.terrainStep);
-  const rockMeshes = makeRocks(rocks, rockShapes, quality.rockRange, quality.rockDetail, ground);
+  const rockMeshes = makeRocks(rocks, makeRockShapes(), quality.rockRange, quality.rockDetail, ground);
   scene.add(rockMeshes.group);
   const logs = logSpots();
-  scene.add(makeLogs(logs, barkTextures.oak, ground));
+  scene.add(makeLogs(logs, ground));
   // Sticks and pebbles, drawn near you only.
   const sticks = stickSpots();
   const pebbles = pebbleSpots();
-  const litter = makeLitter(sticks, pebbles, barkTextures.oak, quality.litterRange, ground);
+  const litter = makeLitter(sticks, pebbles, quality.litterRange, ground);
   scene.add(litter.group);
   const solids = solidsFrom(trees.shown, rocks, logs);
   // Ferns on the forest floor (laid out from all the trees, so they're the same on every setting).
   const fernList = fernSpots(allTrees, logs);
-  const ferns = makeFerns(fernList, frond, sky, quality.fernRange, ground);
+  const ferns = makeFerns(fernList, sky, quality.fernRange, ground);
   scene.add(ferns.group);
   // What can be looked at (inspected): src/sim/things.ts.
   const things = thingsFrom(trees.shown, rocks, ground, fernList, logs, sticks, pebbles);
@@ -252,10 +223,18 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
   const updateSky = () => {
     const now = clock();
     lighting.update(skyAt(now), now);
-    renderer.toneMappingExposure = lighting.exposure;
+    renderer.toneMappingExposure = lighting.exposure * EXPOSURE * (1 - (1 - NIGHT_EXPOSURE) * lighting.night);
   };
   updateSky();
   place();
+  // Put the trees, rocks and the rest in place for where the camera starts, so they're built with the rest.
+  const sortNear = () => {
+    trees.update(camera.position);
+    rockMeshes.update(camera.position);
+    litter.update(camera.position);
+    ferns.update(camera.position);
+  };
+  sortNear();
   progress.step(0.9);
 
   // Build every shader before the first frame, so it doesn't stutter as it starts.
@@ -360,11 +339,8 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
     const jumped = eyeAt.distanceToSquared(camera.position) > 64;
     eyeAt.copy(camera.position);
     lighting.adapt(forestAt(camera.position.x, camera.position.z), jumped ? Infinity : dt);
-    renderer.toneMappingExposure = lighting.exposure;
-    trees.update(camera.position);
-    rockMeshes.update(camera.position);
-    litter.update(camera.position);
-    ferns.update(camera.position);
+    renderer.toneMappingExposure = lighting.exposure * EXPOSURE * (1 - (1 - NIGHT_EXPOSURE) * lighting.night);
+    sortNear();
     if (mode === 'play') others.placeNames(camera, host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight, player.position);
     renderer.render(scene, camera);
     adapt(now);

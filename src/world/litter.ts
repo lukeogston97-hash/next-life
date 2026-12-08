@@ -1,13 +1,19 @@
-// Small things on the ground: fallen sticks and pebbles (src/sim/layout.ts, stickSpots and pebbleSpots).
-// A few shapes are made here and drawn as instances, only near the camera, where they can be seen.
+// Small things on the ground: fallen sticks and pebbles (src/sim/layout.ts, stickSpots and pebbleSpots),
+// in the bright, stylised look. A few shapes are made here and drawn as instances, only near the camera,
+// where they can be seen.
 import * as THREE from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { T } from './tsl';
 import type { LitterSpot } from '../sim/layout';
 import { mulberry32 } from '../sim/noise';
-import type { BarkTextures } from './trees';
+import { LOOK, colour } from './shapes';
 
-const { mix, mx_noise_float, positionWorld, texture, uv, vec2, vec3 } = T;
+const { mix, mx_noise_float, positionWorld, smoothstep, uv, vec2, vec3 } = T;
+
+const rgb = (hex: string) => {
+  const c = colour(hex);
+  return vec3(c.r, c.g, c.b);
+};
 
 /** A tube through points, its radius at each, `sides` round: texture coordinates go round it and along it. */
 function tube(points: THREE.Vector3[], radii: number[], sides: number): THREE.BufferGeometry {
@@ -111,10 +117,11 @@ function pebbleGeometry(seed: number): THREE.BufferGeometry {
   return geo;
 }
 
-function stickMaterial(bark: BarkTextures): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
-  // Old, dry wood: the bark's pattern, greyer and lighter than on a living tree.
-  mat.colorNode = texture(bark.color, uv().mul(vec2(1, 1))).rgb.mul(vec3(1.7, 1.55, 1.35));
+function stickMaterial(): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  // Dry wood with soft stripes along it; each stick's own shade comes from its instance.
+  const stripes = smoothstep(0.3, 0.7, mx_noise_float(uv().mul(vec2(3, 0.5))).mul(0.5).add(0.5));
+  mat.colorNode = rgb(LOOK.stick).mul(mix(0.85, 1.1, stripes));
   return mat;
 }
 
@@ -124,7 +131,7 @@ function pebbleMaterial(): THREE.MeshStandardNodeMaterial {
   const p = positionWorld.mul(38);
   const speckle = mx_noise_float(p).mul(0.5).add(0.5);
   const patch = mx_noise_float(positionWorld.mul(9).add(vec3(3.1, 0, 7.7))).mul(0.5).add(0.5);
-  mat.colorNode = mix(vec3(0.2, 0.19, 0.175), vec3(0.42, 0.4, 0.37), patch).mul(mix(0.8, 1.15, speckle));
+  mat.colorNode = mix(rgb(LOOK.pebble[0]), rgb(LOOK.pebble[1]), patch).mul(mix(0.9, 1.08, speckle));
   return mat;
 }
 
@@ -141,14 +148,13 @@ export interface Litter {
 export function makeLitter(
   sticks: readonly LitterSpot[],
   pebbles: readonly LitterSpot[],
-  bark: BarkTextures,
   range: number,
   groundAt: (x: number, z: number) => number,
 ): Litter {
   const group = new THREE.Group();
   group.name = 'litter';
   const sets = [
-    { spots: sticks, shapes: [0, 1, 2].map((i) => stickGeometry(5_101 + i * 31)), material: stickMaterial(bark), stick: true },
+    { spots: sticks, shapes: [0, 1, 2].map((i) => stickGeometry(5_101 + i * 31)), material: stickMaterial(), stick: true },
     { spots: pebbles, shapes: [0, 1, 2].map((i) => pebbleGeometry(7_207 + i * 43)), material: pebbleMaterial(), stick: false },
   ].flatMap(({ spots, shapes, material, stick }) =>
     shapes.map((shape, kind) => {

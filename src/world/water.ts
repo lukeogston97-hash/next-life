@@ -1,13 +1,20 @@
-// The pond's water: a still surface with small moving ripples. It reflects the sky (and the dark line of
-// the trees round the clearing) more at a low angle, and shows the muddy bottom where it's shallow.
-// The sky reflection is worked out in the shader from the sky's own colours, so it costs no extra drawing.
+// The pond's water, in the bright, stylised look: clear turquoise in the shallows, deep blue in the middle,
+// a soft line of foam round the edge, small moving ripples and sparkles in the sun. It reflects the sky
+// a little more at a low angle. The reflection is worked out in the shader from the sky's own colours,
+// so it costs no extra drawing.
 import * as THREE from 'three/webgpu';
 import { POND, WATER_LEVEL, pondEdge } from '../sim/land';
 import type { SkyLighting, SkyUniforms } from './sky';
 import { landUV } from './terrain';
 import { T } from './tsl';
+import { LOOK, colour } from './shapes';
 
-const { Fn, cameraPosition, dot, exp, float, max, mix, mx_noise_float, normalize, positionWorld, pow, reflect, smoothstep, texture, time, vec2, vec3 } = T;
+const { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalize, positionWorld, pow, reflect, smoothstep, texture, time, vec2, vec3 } = T;
+
+const rgb = (hex: string) => {
+  const c = colour(hex);
+  return vec3(c.r, c.g, c.b);
+};
 
 const RINGS = 14;
 const SEGMENTS = 96;
@@ -64,27 +71,24 @@ export function makeWater(land: THREE.DataTexture, sky: SkyUniforms, lighting: S
   })();
 
   const view = normalize(cameraPosition.sub(positionWorld));
-  const fresnel = float(0.02).add(float(0.98).mul(pow(float(1).sub(max(dot(ripple, view), 0.0)), 5.0)));
+  const fresnel = float(0.02).add(float(0.6).mul(pow(float(1).sub(max(dot(ripple, view), 0.0)), 5.0)));
   const r = reflect(view.negate(), ripple);
-  // What the water reflects: sky above, the dark tree line low down, the haze in between.
+  // What the water reflects: the sky, the haze low down.
   const flat = normalize(vec3(r.x, 0.0, r.z).add(vec3(0.0001, 0, 0)));
   const horizon = mix(lighting.fogAway, lighting.fogSun, smoothstep(-0.25, 1.0, dot(flat, lighting.sunFlat)));
   const skyColour = mix(horizon, lighting.zenith, smoothstep(0.12, 0.75, r.y));
-  // The trees round the clearing stand about 20 degrees above the water: crowns of uneven height.
-  const around = vec2(r.x, r.z).normalize();
-  const crowns = mx_noise_float(around.mul(9.0)).mul(0.04).add(mx_noise_float(around.mul(23.0)).mul(0.015));
-  // Leaves in sun and shade, as bright as the trees themselves look, with a little haze.
-  const treeLit = vec3(0.045, 0.055, 0.035).mul(sky.sunLight.mul(0.3).add(lighting.ambient.mul(0.6)));
-  const treeLine = mix(treeLit, horizon, 0.04);
-  const reflected = mix(treeLine, skyColour, smoothstep(0.24, 0.44, r.y.sub(crowns)));
-  const glint = pow(max(dot(r, normalize(sky.sunDir)), 0.0), 420.0).mul(sky.sunLight).mul(1.6);
+  // Sparkles where the ripples catch the sun.
+  const glint = pow(max(dot(r, normalize(sky.sunDir)), 0.0), 260.0).mul(sky.sunLight).mul(1.4);
 
-  // The water itself: clear and muddy where it's shallow, dark green-brown where it's deep.
-  const murk = float(1).sub(exp(depth.mul(-2.2)));
-  const body = mix(vec3(0.15, 0.13, 0.085), vec3(0.03, 0.045, 0.036), murk);
-  mat.colorNode = body.mul(float(1).sub(fresnel));
-  mat.emissiveNode = reflected.mul(fresnel).add(glint);
-  mat.opacityNode = mix(smoothstep(0.0, 0.5, depth).mul(0.85), float(1), fresnel).mul(smoothstep(0.0, 0.04, depth));
+  // The water itself: turquoise where it's shallow, deep blue in the middle.
+  const deep = smoothstep(0.05, 1.3, depth);
+  const body = mix(rgb(LOOK.water.shallow), rgb(LOOK.water.deep), deep);
+  // A soft line of foam round the edge, moving a little.
+  const wobble = mx_noise_float(xz.mul(1.6).add(vec2(time.mul(0.12), time.mul(-0.08)))).mul(0.035);
+  const foam = smoothstep(0.09, 0.03, depth.add(wobble)).mul(smoothstep(0.0, 0.012, depth));
+  mat.colorNode = mix(body, rgb(LOOK.water.foam), foam.mul(0.85)).mul(float(1).sub(fresnel.mul(0.6)));
+  mat.emissiveNode = skyColour.mul(fresnel).add(glint);
+  mat.opacityNode = mix(mix(0.72, 0.94, deep), float(1), foam.max(fresnel)).mul(smoothstep(0.0, 0.02, depth));
 
   const mesh = new THREE.Mesh(pondGeometry(), mat);
   mesh.name = 'pond';

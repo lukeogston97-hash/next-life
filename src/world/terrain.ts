@@ -1,12 +1,20 @@
 // The ground: a mesh shaped by src/sim/land.ts, and a small texture of the same land
 // (height, grass, bare ground) that the grass and the ground's look read from.
+// In the bright, stylised look the ground is painted in the shader from the world's colours
+// (content/world.json, look): no photo textures.
 import * as THREE from 'three/webgpu';
 import { T } from './tsl';
 
-const { cameraPosition, float, mix, mx_noise_float, normalMap, positionWorld, rotateUV, smoothstep, texture, uv, vec2, vec3 } = T;
+const { cameraPosition, float, mix, mx_noise_float, positionWorld, smoothstep, texture, vec2, vec3 } = T;
 import { LAND_HALF, WATER_LEVEL, bareAt, heightAt, reedsAt } from '../sim/land';
 import { forestAt } from '../sim/layout';
 import { noise2, smoothstep as ease } from '../sim/noise';
+import { LOOK, colour } from './shapes';
+
+const rgb = (hex: string) => {
+  const c = colour(hex);
+  return vec3(c.r, c.g, c.b);
+};
 
 const forestGrass = noise2(61_377_102);
 
@@ -51,12 +59,6 @@ export function landUV(xz: ReturnType<typeof vec2>) {
   return xz.add(LAND_HALF).div(DATA_STEP).add(0.5).div(DATA_SIZE);
 }
 
-export interface GroundTextures {
-  grass: THREE.Texture;
-  dirt: THREE.Texture;
-  dirtNormal: THREE.Texture;
-}
-
 /**
  * The height of the ground as it's drawn: the mesh's flat triangles between its grid points. The land's
  * own heights (src/sim/land.ts) are smooth curves, which the mesh can sit up to several centimetres above
@@ -85,14 +87,13 @@ export function drawnGround(step: number): (x: number, z: number) => number {
 
 /**
  * The ground. grassReach is how far out from the camera grass blades are drawn (src/world/grass.ts):
- * beyond it the ground takes on the meadow's colour, so the blades don't stop at a line.
+ * the ground between the blades is in their shade, and beyond them it takes on the meadow's colour,
+ * so the blades don't stop at a line.
  */
-export function makeGround(step: number, land: THREE.DataTexture, tex: GroundTextures, grassReach: number): THREE.Mesh {
+export function makeGround(step: number, land: THREE.DataTexture, grassReach: number): THREE.Mesh {
   const segs = Math.round((2 * LAND_HALF) / step);
   const n = segs + 1;
   const positions = new Float32Array(n * n * 3);
-  // Texture coordinates follow the ground (one unit every 3.1 m), so normal maps get a proper slope.
-  const uvs = new Float32Array(n * n * 2);
   for (let j = 0; j < n; j++) {
     const z = -LAND_HALF + (j * 2 * LAND_HALF) / segs;
     for (let i = 0; i < n; i++) {
@@ -101,8 +102,6 @@ export function makeGround(step: number, land: THREE.DataTexture, tex: GroundTex
       positions[k] = x;
       positions[k + 1] = heightAt(x, z);
       positions[k + 2] = z;
-      uvs[(j * n + i) * 2] = x / 3.1;
-      uvs[(j * n + i) * 2 + 1] = z / 3.1;
     }
   }
   const index = new Uint32Array(segs * segs * 6);
@@ -119,40 +118,35 @@ export function makeGround(step: number, land: THREE.DataTexture, tex: GroundTex
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(new THREE.BufferAttribute(index, 1));
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
 
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.96, metalness: 0 });
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
   const xz = positionWorld.xz;
   const land4 = texture(land, landUV(xz));
   const bare = smoothstep(0.12, 0.85, land4.b);
   const forest = smoothstep(0.1, 0.8, float(1).sub(land4.g));
-  // Two samples of the grass at different sizes and angles hide the repeat.
-  const g1 = texture(tex.grass, xz.div(2.6)).rgb;
-  const g2 = texture(tex.grass, rotateUV(xz.div(7.3), 0.7, vec2(0))).rgb;
-  const soil = mix(g1, g2, 0.45).mul(vec3(0.86, 0.92, 0.7));
-  // Close by, the ground between the blades is in their shade. Further out, where the blades give way
-  // to the ground, it's as light as the meadow seen from a distance (the photo's own detail kept).
-  const lush = mx_noise_float(xz.mul(0.05).add(vec2(5.3, 9.1))).mul(0.5).add(0.5);
-  const meadow = soil.mul(vec3(2.8, 3.2, 3.0)).mul(mix(0.88, 1.08, lush));
+  // Big soft patches of lighter and darker green, and a fine grain so it doesn't look flat.
+  const patches = mx_noise_float(xz.mul(0.045).add(vec2(5.3, 9.1))).mul(0.5).add(0.5);
+  const grain = mx_noise_float(xz.mul(1.1)).mul(0.5).add(0.5);
+  const meadow = mix(rgb(LOOK.meadow[0]), rgb(LOOK.meadow[1]), smoothstep(0.2, 0.85, patches)).mul(mix(0.95, 1.05, grain));
+  // Close by, the ground between the blades is in their shade.
   const fromEye = xz.sub(cameraPosition.xz).length();
-  const grass = mix(soil, meadow, smoothstep(grassReach * 0.45, grassReach * 0.95, fromEye));
-  const dirt = texture(tex.dirt, uv()).rgb.mul(vec3(0.95, 0.9, 0.86));
-  // The forest floor: dark needles and leaf litter, with patches of moss.
-  const moss = smoothstep(0.5, 0.82, mx_noise_float(xz.mul(0.16).add(vec2(-3.3, 8.7))).mul(0.5).add(0.5));
-  // Light tan, dry needles and dirt (smoother than bare dirt), with patches of moss.
-  const litter = mix(mix(vec3(0.068, 0.042, 0.031), dirt, 0.6).mul(vec3(4.0, 5.0, 3.7)), vec3(0.14, 0.19, 0.06), moss.mul(0.6));
-  // Large soft patches of lighter and darker ground.
-  const macro = mx_noise_float(xz.mul(0.035)).mul(0.5).add(0.5);
-  // Mud by and under the pond is wet: darker and shinier.
-  const wet = smoothstep(WATER_LEVEL + 0.05, WATER_LEVEL - 0.1, positionWorld.y);
-  // Bare ground in the forest is the same dry floor, a little darker.
-  const ground = mix(dirt, litter.mul(0.82), forest);
-  mat.colorNode = mix(mix(grass, litter, forest), ground, bare).mul(mix(0.74, 1.1, macro)).mul(mix(1.0, 0.62, wet));
-  mat.roughnessNode = mix(0.96, 0.62, wet);
-  mat.normalNode = normalMap(texture(tex.dirtNormal, uv()), vec2(mix(0.25, 1.0, bare)));
+  const grass = mix(meadow.mul(0.78), meadow, smoothstep(grassReach * 0.45, grassReach * 0.95, fromEye));
+  // The forest floor: mossy green with patches of fallen needles.
+  const needles = smoothstep(0.35, 0.75, mx_noise_float(xz.mul(0.13).add(vec2(-3.3, 8.7))).mul(0.5).add(0.5));
+  const floor = mix(rgb(LOOK.forestFloor[0]), rgb(LOOK.forestFloor[1]), needles).mul(mix(0.94, 1.05, grain));
+  // Bare earth: warm browns.
+  const earth = mix(rgb(LOOK.bare[0]), rgb(LOOK.bare[1]), smoothstep(0.3, 0.7, mx_noise_float(xz.mul(0.3)).mul(0.5).add(0.5))).mul(mix(0.94, 1.05, grain));
+  // A pale, sandy edge round the water, and darker mud under it.
+  const y = positionWorld.y;
+  const shore = smoothstep(WATER_LEVEL + 0.32, WATER_LEVEL + 0.08, y);
+  const under = smoothstep(WATER_LEVEL + 0.02, WATER_LEVEL - 0.25, y);
+  // Out in the meadow, bare patches are worn grass with a little earth showing; in the forest, darker floor.
+  const worn = mix(grass, earth, smoothstep(0.55, 1.0, land4.b).mul(0.7));
+  const ground = mix(mix(grass, floor, forest), mix(worn, floor.mul(0.9), forest), bare);
+  mat.colorNode = mix(mix(ground, rgb(LOOK.shore), shore), rgb(LOOK.mud), under);
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'ground';

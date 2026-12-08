@@ -1,13 +1,13 @@
 # Next Life
 
-Luke's realistic online survival game, and a social experiment: one shared world where everything stays as players leave it. You live one person in real time, you'll probably die alone, then you start a new person in the world the people before you left behind. Built with Claude in small steps, over years.
+Luke's online survival game, and a social experiment: one shared world where everything stays as players leave it. You live one person in real time, you'll probably die alone, then you start a new person in the world the people before you left behind. Built with Claude in small steps, over years.
 
-**The foundation is Luke's vision document, docs/vision.md: read it before any significant decision. Decisions made since, which win where they differ: docs/plan.md. One file per area in docs/design/ (read only the one you're changing). How we work: docs/working.md.**
+**The foundation is Luke's vision document, docs/vision.md: read it before any significant decision. Decisions made since, which win where they differ: docs/plan.md (the direction is being reworked since 8 Dec 2026: read its first section). One file per area in docs/design/ (read only the one you're changing). How we work: docs/working.md.**
 
 ## Rules that always apply
 - Plays in a browser on phones and computers, from a link. Every change has to work on both.
-- Realistic, not low poly. Luke is very particular about the look: don't restyle without asking.
-- Identity: the NEXT LIFE wordmark is thin uppercase Jost, widely spaced, with a faint colour fringe; the interface is Inter (docs/design/brand.md).
+- The look is bright, stylised 3D (Luke, 8 Dec 2026, after Prison Architect 2 screenshots; it was realistic before): chunky shapes made in code, colours in content/world.json (look), Next Life's own shapes and characters, never a copy. Luke is very particular about the look: don't restyle without asking. docs/design/world-look.md.
+- Identity: the NEXT LIFE wordmark is white uppercase Jost (weight 400 since 8 Dec 2026), widely spaced, with a faint colour fringe; the interface is Inter (docs/design/brand.md).
 - Real time for everything, 1:1: one world clock (Darwin time for now, probably UTC at the full release), the sun, moon and stars where they really are, and later needs, growing and ageing.
 - Persistent: what players change stays changed. A cut tree is gone until someone plants one. Everything is reset once, at 1.0.
 - One person per player. Death is permanent. Your person keeps living while you're away, and can die then.
@@ -33,7 +33,7 @@ Luke's realistic online survival game, and a social experiment: one shared world
 - index.html: the page and the loading screen. src/main.ts starts everything.
 - release/: the saved release copy (made by `npm run release`, never edited by hand). site/: files for the site's root.
 - src/ui/: the home screen and panels (Preact, TSX). src/ui/style.css has the look, src/ui/fonts.css the two typefaces.
-- src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, water, grass, trees, ferns, logs, rocks, litter (sticks and pebbles), camera (home screen) and follow (the camera while playing). player.ts walks your person where you tap. src/world/quality.ts has each setting's draw distances and budgets. src/world/view.ts puts it together; src/world/checks.ts has the views for checking the look.
+- src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, water, grass, trees, ferns, logs, rocks, litter (sticks and pebbles), camera (home screen) and follow (the camera while playing). shapes.ts builds the stylised shapes in code and reads the colours (content/world.json, look). player.ts walks your person where you tap. src/world/quality.ts has each setting's draw distances and budgets. src/world/view.ts puts it together; src/world/checks.ts has the views for checking the look.
 - src/sim/: rules shared with the server. Plain TypeScript: no three.js, no page. The world clock, sun and moon, land and pond, layout, walking, paths (ways round things), needs, people, spawn, and the messages (protocol.ts).
 - src/world/people/: realistic people (shape, fitting, materials, movement). src/world/others.ts: other players. src/net/client.ts: talking to the server.
 - server/: the game server (Cloudflare Worker + Durable Object per world, SQLite), deployed from main via wrangler.jsonc. docs/design/online.md.

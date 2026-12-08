@@ -2,13 +2,13 @@
 
 :root {
   --ink: #f1f1ec;
-  --ink-soft: rgb(241 241 236 / 0.66);
-  --line: rgb(241 241 236 / 0.28);
+  --ink-soft: rgb(241 241 236 / 0.8);
+  --line: rgb(241 241 236 / 0.38);
   --shade: 5 9 16;
   --pad: clamp(1.25rem, 4vw, 3.25rem);
   /* Everything players read and tap. */
   --font: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  /* The wordmark: thin, uppercase, widely spaced, with a faint colour fringe (docs/design/brand.md). */
+  /* The wordmark: light, uppercase, widely spaced, with a faint colour fringe (docs/design/brand.md). */
   --mark-font: 'Jost Variable', 'Jost', system-ui, sans-serif;
   --mark-track: 0.42em;
   --mark-fringe: -0.016em 0 0 rgb(255 72 72 / 0.34), 0.016em 0 0 rgb(72 196 255 / 0.34);
@@ -90,7 +90,7 @@ button:focus-visible {
   grid-area: title;
   margin: 0 0 clamp(1rem, 2.4vh, 1.6rem);
   font-family: var(--mark-font);
-  font-weight: 260;
+  font-weight: 400;
   font-size: clamp(1.7rem, 3.5vw, 2.9rem);
   line-height: 1;
   text-transform: uppercase;
@@ -119,7 +119,7 @@ button:focus-visible {
 .menu-button {
   position: relative;
   padding: 0.35rem 0;
-  font-weight: 450;
+  font-weight: 520;
   font-size: 1rem;
   letter-spacing: 0;
   color: var(--ink-soft);
@@ -127,7 +127,7 @@ button:focus-visible {
 }
 
 .menu-item.is-primary .menu-button {
-  font-weight: 600;
+  font-weight: 640;
   font-size: 1.1rem;
   color: var(--ink);
 }
@@ -200,7 +200,7 @@ button:focus-visible {
   .home::before { height: 58%; }
   .home-title {
     margin: 0.6rem 0 0;
-    font-weight: 300;
+    font-weight: 420;
     font-size: clamp(1.35rem, 6.4vw, 2rem);
   }
   .home-menu {
