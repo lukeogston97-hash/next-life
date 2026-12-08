@@ -66,7 +66,7 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, groun
     ];
     const made = await Promise.all(looks.map(([look]) => Person.create(look, { shadows })));
     made.forEach((person, i) => {
-      const x = -9.2 + i * 1.1;
+      const x = -10 + i * 1.4;
       person.root.position.set(x, ground(x, ROW_Z), ROW_Z);
       // Facing the camera, or side on while moving.
       person.root.rotation.y = Math.PI + (looks[i][1] > 0 ? -Math.PI / 2 : 0);
@@ -118,9 +118,9 @@ export async function makeCheckViews(scene: THREE.Scene, shadows: boolean, groun
         else aim(cam, aspect, 36, [w.x, g + y + 0.05, w.z + near], [w.x, g + y, w.z]);
       } else if (walkers.length) aim(cam, aspect, 38, [-7.2, heightAt(-7.2, ROW_Z + 7) + 1.0, ROW_Z + 7], [-7.2, heightAt(-7.2, ROW_Z) + 0.8, ROW_Z - 1]);
       else if (row.length && lineupMode === 'faces') {
-        const g = heightAt(-8.1, ROW_Z);
-        aim(cam, aspect, 30, [-8.1, g + 1.62, ROW_Z + 1.9], [-8.1, g + 1.5, ROW_Z]);
-      } else if (row.length) aim(cam, aspect, 40, [-7.2, heightAt(-7, 17) + 1.25, 18.2], [-7.2, heightAt(-7, ROW_Z) + 0.95, ROW_Z]);
+        const g = heightAt(-8.6, ROW_Z);
+        aim(cam, aspect, 30, [-8.6, g + 1.5, ROW_Z + 2.4], [-8.6, g + 1.42, ROW_Z]);
+      } else if (row.length) aim(cam, aspect, 52, [-7.2, heightAt(-7, 17) + 1.25, 18.6], [-7.2, heightAt(-7, ROW_Z) + 0.9, ROW_Z]);
       else return false;
       return true;
     },

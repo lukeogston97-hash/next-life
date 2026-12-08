@@ -35,9 +35,9 @@ Luke's online survival game, and a social experiment: one shared world where eve
 - src/ui/: the home screen and panels (Preact, TSX). src/ui/style.css has the look, src/ui/fonts.css the two typefaces.
 - src/world/: drawing the world (three.js, WebGPU with a WebGL 2 fallback): renderer, sky, terrain, water, grass, trees, ferns, logs, rocks, litter (sticks and pebbles), camera (home screen) and follow (the camera while playing). shapes.ts builds the stylised shapes in code and reads the colours (content/world.json, look). player.ts walks your person where you tap. src/world/quality.ts has each setting's draw distances and budgets. src/world/view.ts puts it together; src/world/checks.ts has the views for checking the look.
 - src/sim/: rules shared with the server. Plain TypeScript: no three.js, no page. The world clock, sun and moon, land and pond, layout, walking, paths (ways round things), needs, people, spawn, and the messages (protocol.ts).
-- src/world/people/: realistic people (shape, fitting, materials, movement). src/world/others.ts: other players. src/net/client.ts: talking to the server.
+- src/world/people/person.ts: the chunky, stylised people, made in code from a look (body, face, hair, clothes, walking). src/world/others.ts: other players. src/net/client.ts: talking to the server.
 - server/: the game server (Cloudflare Worker + Durable Object per world, SQLite), deployed from main via wrangler.jsonc. docs/design/online.md.
 - content/: game data. version.json, whats-new.json, words.json (every word players see), people.json, needs.json, world.json, server.json.
-- tools/people/: builds public/assets/people from CC0 MakeHuman data. tools/server-check.mjs and tools/together.mjs: online checks.
-- public/assets/: textures and models. Where each came from: docs/assets.md.
-- tests/: quick checks (vitest). tests/data.test.ts checks the content files fit together (models, textures, words). tools/screens.mjs: screenshots in Chrome. tools/budget.mjs: how much is drawn a frame.
+- tools/server-check.mjs and tools/together.mjs: online checks.
+- Where outside code and fonts came from: docs/assets.md. The world and people are made in code (no textures or models).
+- tests/: quick checks (vitest). tests/data.test.ts checks the content files fit together (colours, kinds, words); tests/body.test.ts checks people's bodies and walking. tools/screens.mjs: screenshots in Chrome. tools/budget.mjs: how much is drawn a frame.

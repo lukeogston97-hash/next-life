@@ -1,55 +1,208 @@
 {
-  "_help": "What a new person can look like (docs/design/people.md). Heights are centimetres, weights come from a body mass index (kg per metre squared) range so they always suit the height. Hair styles name a hair model in public/assets/people (tools/people/build.py makes them). Colours are hex. Add, remove or reorder entries here; the creation screen follows this file and the server checks new people against it.",
-  "sexes": ["male", "female"],
+  "_help": "What a new person can look like (docs/design/people.md). People are Next Life's own chunky, rounded characters, made in code from these choices (src/world/people/person.ts). Heights are centimetres, weights come from a body mass index (kg per metre squared) range so they always suit the height. Colours are hex. Add, remove or reorder entries here; the creation screen follows this file and the server checks new people against it.",
+  "sexes": [
+    "male",
+    "female"
+  ],
   "name": {
     "_help": "Every person is given a name when made: up to max characters, letters from any language, spaces, hyphens and apostrophes. Others see it above the person's head when within showWithin metres.",
     "max": 20,
     "showWithin": 10
   },
-  "age": { "min": 18, "max": 80, "default": 25 },
+  "age": {
+    "min": 18,
+    "max": 80,
+    "default": 25
+  },
   "height": {
     "_help": "adult is the range from 18. teen13 is the range at 13, growing evenly into the adult range by 18: it only matters if the youngest age goes below 18 again.",
-    "female": { "adult": [145, 188], "teen13": [138, 172], "default": 165 },
-    "male": { "adult": [152, 203], "teen13": [138, 178], "default": 178 }
+    "female": {
+      "adult": [
+        145,
+        188
+      ],
+      "teen13": [
+        138,
+        172
+      ],
+      "default": 165
+    },
+    "male": {
+      "adult": [
+        152,
+        203
+      ],
+      "teen13": [
+        138,
+        178
+      ],
+      "default": 178
+    }
   },
-  "bmi": { "min": 16, "max": 38, "default": 22 },
+  "bmi": {
+    "min": 16,
+    "max": 38,
+    "default": 22
+  },
   "hair": [
-    { "id": "short", "model": "short02" },
-    { "id": "long", "model": "long01" },
-    { "id": "ponytail", "model": "ponytail01" }
+    {
+      "id": "short"
+    },
+    {
+      "id": "long"
+    },
+    {
+      "id": "ponytail"
+    }
   ],
   "hairColours": [
-    { "id": "black", "colour": "#16120f" },
-    { "id": "dark-brown", "colour": "#2e2119" },
-    { "id": "brown", "colour": "#4d3526" },
-    { "id": "light-brown", "colour": "#7a5a40" },
-    { "id": "auburn", "colour": "#6a2e1c" },
-    { "id": "ginger", "colour": "#a2532b" },
-    { "id": "blonde", "colour": "#b89463" },
-    { "id": "grey", "colour": "#8a8682" },
-    { "id": "white", "colour": "#d8d4ce" }
+    {
+      "id": "black",
+      "colour": "#16120f"
+    },
+    {
+      "id": "dark-brown",
+      "colour": "#2e2119"
+    },
+    {
+      "id": "brown",
+      "colour": "#4d3526"
+    },
+    {
+      "id": "light-brown",
+      "colour": "#7a5a40"
+    },
+    {
+      "id": "auburn",
+      "colour": "#6a2e1c"
+    },
+    {
+      "id": "ginger",
+      "colour": "#a2532b"
+    },
+    {
+      "id": "blonde",
+      "colour": "#b89463"
+    },
+    {
+      "id": "grey",
+      "colour": "#8a8682"
+    },
+    {
+      "id": "white",
+      "colour": "#d8d4ce"
+    }
   ],
   "skins": [
-    { "id": "skin-1", "colour": "#f3d5c4", "base": "light" },
-    { "id": "skin-2", "colour": "#e8bea3", "base": "light" },
-    { "id": "skin-3", "colour": "#d7a684", "base": "light" },
-    { "id": "skin-4", "colour": "#c08d68", "base": "medium" },
-    { "id": "skin-5", "colour": "#a2714f", "base": "medium" },
-    { "id": "skin-6", "colour": "#7e5238", "base": "dark" },
-    { "id": "skin-7", "colour": "#5f3b28", "base": "dark" },
-    { "id": "skin-8", "colour": "#40271b", "base": "dark" }
+    {
+      "id": "skin-1",
+      "colour": "#f3d5c4"
+    },
+    {
+      "id": "skin-2",
+      "colour": "#e8bea3"
+    },
+    {
+      "id": "skin-3",
+      "colour": "#d7a684"
+    },
+    {
+      "id": "skin-4",
+      "colour": "#c08d68"
+    },
+    {
+      "id": "skin-5",
+      "colour": "#a2714f"
+    },
+    {
+      "id": "skin-6",
+      "colour": "#7e5238"
+    },
+    {
+      "id": "skin-7",
+      "colour": "#5f3b28"
+    },
+    {
+      "id": "skin-8",
+      "colour": "#40271b"
+    }
   ],
   "eyes": [
-    { "id": "brown", "share": 45 },
-    { "id": "darkbrown", "share": 20 },
-    { "id": "brownlight", "share": 8 },
-    { "id": "blue", "share": 10 },
-    { "id": "lightblue", "share": 5 },
-    { "id": "green", "share": 6 },
-    { "id": "grey", "share": 6 }
+    {
+      "id": "brown",
+      "share": 45,
+      "colour": "#5b3a24"
+    },
+    {
+      "id": "darkbrown",
+      "share": 20,
+      "colour": "#35221a"
+    },
+    {
+      "id": "brownlight",
+      "share": 8,
+      "colour": "#7d5836"
+    },
+    {
+      "id": "blue",
+      "share": 10,
+      "colour": "#3f72b5"
+    },
+    {
+      "id": "lightblue",
+      "share": 5,
+      "colour": "#7fb3de"
+    },
+    {
+      "id": "green",
+      "share": 6,
+      "colour": "#4c8a4c"
+    },
+    {
+      "id": "grey",
+      "share": 6,
+      "colour": "#86929a"
+    }
   ],
   "defaults": {
-    "male": { "hair": "short", "hairColour": "dark-brown", "skin": "skin-3" },
-    "female": { "hair": "long", "hairColour": "brown", "skin": "skin-3" }
+    "male": {
+      "hair": "short",
+      "hairColour": "dark-brown",
+      "skin": "skin-3"
+    },
+    "female": {
+      "hair": "long",
+      "hairColour": "brown",
+      "skin": "skin-3"
+    }
+  },
+  "clothes": {
+    "_help": "Everyone starts in simple modern clothes (Luke, 8 Dec 2026): a T-shirt, shorts or long pants, and shoes. Each person's colours are picked from these lists from their look, so they stay the same as long as the look does. shortsShare is the share in shorts.",
+    "shirts": [
+      "#e4564a",
+      "#f2a23f",
+      "#f1d05a",
+      "#3a9fd6",
+      "#4fbf84",
+      "#ec6aa3",
+      "#8a68d4",
+      "#f4f1e8",
+      "#2e3a52",
+      "#2f8f8a"
+    ],
+    "bottoms": [
+      "#3a5a8c",
+      "#2a2a2e",
+      "#7a6853",
+      "#5b626b",
+      "#c4ad84"
+    ],
+    "shoes": [
+      "#f2f1ec",
+      "#2a2a2c",
+      "#8a5a3a",
+      "#c94a3c"
+    ],
+    "shortsShare": 0.5
   }
 }

@@ -2,11 +2,11 @@
 
 Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player creation male, female, age, height, weight, hair, colour. Just a couple hair styles, player will only have caveman style coverings."
 
-## Decided (Luke, 5 Dec 2026)
-- A new person chooses: male or female, age, height, weight, hair style, hair colour and skin colour.
-- Ages 18 to 80 (Luke, 6 Dec 2026: 18+; it was 13 to 80).
-- A couple of hair styles. Coverings are caveman style only: hide, nothing else.
-- Realistic, not low poly, and it has to stay smooth on phones.
+## Decided
+- The look (Luke, 8 Dec 2026): Next Life's own chunky, rounded people, to match the bright, stylised world: big heads, round bodies, short arms and legs, and simple, friendly faces. Prison Architect 2 guided the feel; the characters are our own.
+- Clothes (Luke, 8 Dec 2026): simple modern clothes, a T-shirt, shorts or long pants, and shoes. This also settled the start: modern people arriving on empty land (not the stone age). Before 8 Dec people were realistic (MakeHuman) in caveman hides.
+- A new person chooses: male or female, age, height, weight, hair style, hair colour and skin colour (Luke, 5 Dec 2026). Ages 18 to 80 (Luke, 6 Dec 2026).
+- It has to stay smooth on phones.
 - Words: Claude's call, plain and on brand, icons where possible (all in content/words.json).
 
 ## Names (Luke, 6 Dec 2026)
@@ -18,29 +18,27 @@ Built overnight 5 to 6 Dec 2026 (v0.0.1 test 3), from Luke's brief: "player crea
 
 ## The choices (content/people.json)
 - Sex, age (18 to 80), height in cm (the adult range; the file also keeps a teen range, used only if ages under 18 come back), weight in kg (from a body mass index range of 16 to 38, so it always suits the height).
-- Hair: Short, Long, Ponytail. Hair colours: 9 natural colours. Skin: 8 tones, light to dark.
-- Eye colour isn't chosen: the server picks one when the person is made, in realistic shares.
+- Hair: Short, Long, Ponytail. Hair colours: 9 natural colours. Skin: 8 tones, light to dark. Each has its colour in the file.
+- Eye colour isn't chosen: the server picks one when the person is made, in realistic shares. Each has a colour in the file, for the iris.
+- Clothes aren't chosen yet: each person's shirt, shorts or pants and shoe colours are picked from the lists in the file (clothes) from their look, so they stay the same as long as the look does. Choosing clothes on the creation screen could come later (it needs new words, so ask Luke).
 - Add or change any of these in content/people.json. The server checks every new person against the same file (src/sim/people.ts), so the game and server always agree.
 - People age in real time from the age chosen (src/sim/people.ts, ageNow).
 
-## How they're made
-- The body is MakeHuman's (CC0): one base mesh shaped by MakeHuman's own body shapes for sex, age and weight, then sized to the exact height. tools/people/build.py turns the MakeHuman data into public/assets/people/people.nlp (about 1.5 MB, loaded once); src/world/people/shape.ts does the shaping on the device. The three race shapes are averaged, so faces are neutral; skin colour comes only from the skin choice.
-- Skin: MakeHuman's skin textures (young, middle aged, old; light, medium, dark; male, female), tinted to the exact tone chosen.
-- Hair, eyebrows, eyelashes and eyes are MakeHuman's, fitted to each body. Hair textures are grey so any colour works.
-- Coverings: a hide skirt for everyone, and a hide band round the chest for women and girls. They're cut from MakeHuman's own clothing helpers, so they fit every body shape, with a rough cut edge. The hide texture is made by the build script.
-- Skeleton: MakeHuman's game engine skeleton (53 bones).
-- Movement (src/world/people/motion.ts): standing (breathing, small shifts and glances) and walking, worked out in code each frame rather than recorded, so it fits every body and costs almost nothing. Running is still in it (RUN at the top of the file, seen in ?lineup=walk) but people only walk since 6 Dec 2026. The numbers to change are WALK and RUN at the top of that file.
-- Feet (6 Dec 2026, Luke: the walk looked clunky): each foot is planted on the ground while it takes the weight and doesn't slide, rolls from heel to toe and pushes off over the toe tips, then lifts and swings through to land. The knees bend to reach the feet (two-bone IK) and the hips ride as high as the legs allow, and the body rises and falls on a smooth wave, about 4 cm a step walking and 2.5 cm running (following the legs' limit exactly made it drop sharply at each heel strike, which looked like hopping: Luke, 6 Dec). Feet sit on slopes, on the ground as it's drawn (src/world/terrain.ts, drawnGround), which can be several cm off the land's smooth heights between the mesh's points: standing on the smooth heights made feet sink in. Feet go by where the person really is in the world: your own person is inside the player, and reading the ground at its place inside that (the middle of the world) sank your feet up to the shins (Luke, 6 Dec). Steps get shorter and slower when going slowly. tests/motion.test.ts checks feet don't slide and legs never overstretch, for short and tall bodies.
-- Arms and hands (6 Dec 2026, Luke: "it's the hands and arms in the walking"): arms hang at the sides and swing against the legs a moment behind them, elbows bending more on the forward swing. Hands are relaxed: fingers gently curled (more towards the little finger), the thumb resting by the first finger, closing to a loose fist when running. The ways fingers bend are worked out from each hand's knuckles, as the model's hands hang forward with the palms in.
-- Checking movement: ?lineup=walk shows one walking and one running side on; add &follow=walk (or run), &near=1, &front=1, &nograss=1, and &film=1 to step frame by frame (docs/working.md).
+## How they're made (src/world/people/person.ts)
+- Everything is made in code from the look, so a look is all that travels. No textures or models.
+- About three heads tall: a big round head (its radius about a fifth of the height), a soft, bean-shaped body a little wider low down (narrower at the waist for women), short round arms with round hands, short sturdy legs and rounded shoes. Weight makes the body and limbs rounder; from 55 people lean forward a little, more as they age. The height is the one chosen (bodyPlan).
+- The face: white eyes with a coloured iris, a dark pupil and a highlight, eyebrows in the hair colour, a small nose, a small smile and ears. Women have a flick of lashes at the outer corners.
+- Hair: a cap over the top and back with soft clumps on top for volume, a fringe swept to one side and sideburns; long hair falls down the back with a lock each side of the face; a ponytail has a band and a tail.
+- Clothes are separate pieces, so their edges are crisp: the shirt and the bottoms are two halves of the body, sleeves and shorts sit over the arms and legs.
+- One mesh per person, about 6,000 triangles, coloured in its shape, on a small skeleton: hips, body, head, eyes, arms, legs and shoes. One material for everyone.
+- Movement, worked out in code each frame: short legs take quick steps (a stride to suit the speed), arms swing against the legs, the hips drop as the legs spread so a foot stays on the ground (a bouncy waddle), the body sways and twists a little, shoes stay flat and the swinging foot lifts, toe up. Standing: breathing, arms swaying a little, looking about now and then, and blinking every few seconds. tests/body.test.ts checks heights, eyes, feet on the ground and a foot on the ground while walking.
+- Checking: ?lineup=1 shows five different people, ?lineup=faces a close look, ?lineup=walk walking and running side on (docs/working.md).
 
 ## On screen
 - Creation screen: the person stands in the meadow south of the pond with the choices beside them (computer) or below them (phone). Drag to turn them. Back goes home, Begin makes the person.
 - You see your person from behind and above, in third person only (docs/design/playing.md).
-- Other people are drawn the same way: the nearest 8 (Low), 12 (Medium) or 24 (High) at once, casting shadows only on High (src/world/quality.ts, src/world/others.ts). Past 22 m they switch to MakeHuman's simpler 1,600-point body without eyes, brows and lashes, about a tenth of the drawing.
+- Other people are drawn the same way: the nearest 8 (Low), 12 (Medium) or 24 (High) at once, casting shadows only on High (src/world/quality.ts, src/world/others.ts). They're cheap enough to draw in full at any distance.
 
 ## Still to look at
-- Faces are MakeHuman's average: fine from a little way off, plain up close.
-- More hair styles, beards, and coverings people make themselves come with crafting.
-- Recorded movement (CMU motion capture is free to use) could still be blended in later for idle moments and gestures.
-- Swimming and sitting or lying down.
+- Choosing clothes, more hair styles, beards and glasses.
+- Sitting, lying down, swimming and working animations.

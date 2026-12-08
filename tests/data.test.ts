@@ -1,5 +1,4 @@
 // Checks that the data files fit together, so a change to one of them can't quietly break the game.
-import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import needs from '../content/needs.json';
 import people from '../content/people.json';
@@ -7,28 +6,20 @@ import world from '../content/world.json';
 import words from '../content/words.json';
 import { duration } from '../src/ui/words';
 
-const ASSETS = new URL('../public/assets/', import.meta.url);
-const asset = (path: string) => existsSync(new URL(path, ASSETS));
-
 describe('people.json', () => {
-  it('names hair styles that have a model and a name on screen', () => {
+  const hex = /^#[0-9a-f]{6}$/i;
+
+  it('names every hair style on screen', () => {
     const styles = words.create.styles as Record<string, string>;
-    for (const h of people.hair) {
-      expect(asset(`people/hair-${h.model}.png`), `hair model ${h.model} (tools/people/build.py makes it)`).toBe(true);
-      expect(styles[h.id], `content/words.json create.styles.${h.id}`).toBeTruthy();
-    }
+    for (const h of people.hair) expect(styles[h.id], `content/words.json create.styles.${h.id}`).toBeTruthy();
   });
 
-  it('has skin tones with a texture for every age and sex', () => {
-    for (const s of people.skins) {
-      for (const age of ['young', 'middleage', 'old']) {
-        for (const sex of people.sexes) expect(asset(`people/skin-${s.base}-${age}-${sex}.jpg`), `${s.base} ${age} ${sex}`).toBe(true);
-      }
-    }
-  });
-
-  it('has eye colours with textures', () => {
-    for (const e of people.eyes) expect(asset(`people/eyes-${e.id}.png`), e.id).toBe(true);
+  it('has colours for skins, hair, eyes and clothes', () => {
+    for (const c of [...people.skins, ...people.hairColours, ...people.eyes]) expect(c.colour, c.id).toMatch(hex);
+    const { shirts, bottoms, shoes, shortsShare } = people.clothes;
+    for (const c of [...shirts, ...bottoms, ...shoes]) expect(c).toMatch(hex);
+    expect(shortsShare).toBeGreaterThanOrEqual(0);
+    expect(shortsShare).toBeLessThanOrEqual(1);
   });
 
   it('has defaults that are among the choices', () => {

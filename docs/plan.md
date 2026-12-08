@@ -6,7 +6,7 @@
 Luke archived Next Life on 6 Dec to work only on Pocket Life, then on 8 Dec paused Pocket Life and brought Next Life back, building on this project (Luke's pick). What he's said so far (not all decided):
 - A browser-based social experiment where people live their next life and can do anything: work a job, build a business, rent an apartment, build a house. Players really build the game over the years. It must be 24/7 online and persistent.
 - He likes the idea of just seeing what players create, with no restrictions, and a mix of The Sims, RuneScape, Minecraft, One Hour One Life, Pocket Life, SEED and GTA.
-- No game-run job centre to start the town. He asked whether it could start from nothing: stone age (like Pocket Life) or modern people on empty land is not decided yet.
+- No game-run job centre to start the town. It starts from nothing: modern people arriving on empty land, in simple modern clothes (Luke, 8 Dec 2026; not the stone age).
 - Look: decided, bright and stylised 3D (below, and docs/design/world-look.md).
 
 ## The idea (5 Dec 2026)
@@ -38,7 +38,8 @@ Every decision gets checked against these (more in docs/vision.md).
 - Home screen (first build): docs/design/home-screen.md. Brand: docs/design/brand.md.
 - The look (Luke, 8 Dec 2026): bright, stylised 3D, after he shared Prison Architect 2 screenshots (full realistic 3D felt like too much; he wondered about isometric pixel art, and liked Pocket Life's low poly but wasn't sure it had enough detail). Everything in the world is made in code, with its colours in content/world.json. Prison Architect 2 guides the feel only: Next Life keeps its own shapes and characters. Shorter, chunkier trees. docs/design/world-look.md.
 - Main menu (Luke, 8 Dec 2026): keep the white NEXT LIFE name, a bit thicker; the new bright 3D world behind it. docs/design/home-screen.md.
-- Your person (Luke, 5 Dec 2026): male or female, ages 18 to 80 (18+ from 6 Dec 2026), height, weight, a couple of hair styles, hair and skin colour, caveman hide coverings only. Realistic (MakeHuman). docs/design/people.md.
+- People (Luke, 8 Dec 2026): Next Life's own chunky, rounded people (big heads, round bodies, short arms and legs, friendly faces) in simple modern clothes. docs/design/people.md.
+- Your person (Luke, 5 Dec 2026): male or female, ages 18 to 80 (18+ from 6 Dec 2026), height, weight, a couple of hair styles, hair and skin colour. (Realistic, in caveman hides, until 8 Dec 2026: now chunky and stylised in modern clothes.) docs/design/people.md.
 - Needs (Luke, 5 Dec 2026): health, hunger, thirst and energy start at 100% and drop in real time; people can die; nothing refills them yet; while you're away your person stays awake where you left them (may change). Four minimal rings. docs/design/needs.md.
 - Online (Luke, 5 Dec 2026): the server is the next-life Cloudflare Worker with a Durable Object per world; your person stays in the world offline; players see each other live; devices link with a short code. docs/design/online.md.
 - Names (Luke, 6 Dec 2026): every person has one, shown over their head to people within 10 m. docs/design/people.md.

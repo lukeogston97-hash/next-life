@@ -26,7 +26,6 @@ import { pondBarrier } from '../sim/land';
 import { makeTrees } from './trees';
 import { makeWater } from './water';
 import { Person } from './people/person';
-import { loadPeople } from './people/assets';
 import { Others } from './others';
 import { ageNow, type Look } from '../sim/people';
 
@@ -192,8 +191,6 @@ export async function startWorld(host: HTMLElement, opts: StartOptions): Promise
 
   // Views for checking the look (?lineup=, ?look=pond): src/world/checks.ts.
   const checks = await makeCheckViews(scene, shadows, ground);
-  // Load the people data with the world, so the first person appears without a wait.
-  void loadPeople();
 
   const camera = makeHomeCamera();
   const follow = new FollowCamera(camera);
